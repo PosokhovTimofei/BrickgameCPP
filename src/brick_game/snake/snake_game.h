@@ -30,6 +30,8 @@ public:
 
     // Метод для смены направления
     void setDirection(Direction newDirection);
+    bool checkFoodCollision(Point food);
+    
 
 private:
     std::vector<Point> body;
@@ -37,5 +39,9 @@ private:
     Direction direction;
     bool isAlive;
 };
+
+
+
+Point generateRandomFood(int gridWidth, int gridHeight);
 
 #endif // SNAKE_GAME_H

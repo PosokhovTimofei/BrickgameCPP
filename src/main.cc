@@ -1,17 +1,29 @@
 #include "gui/desktop/gui_interface.h"
 #include "brick_game/snake/snake_game.h"
 
-
-
-
 // Функция для обновления змейки
 gboolean update_snake(gpointer data) {
     GtkWidget* drawing_area = static_cast<GtkWidget*>(data);
 
     // Получаем объект Snake из области рисования
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(drawing_area), "snake"));
+    Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(drawing_area), "food"));
 
-    snake->move();  // Двигаем змейку
+    // Двигаем змейку
+    snake->move();
+
+    // Проверяем, съела ли змейка еду
+    if (snake->checkFoodCollision(*food)) {
+        snake->grow();  // Увеличиваем змейку
+        *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight());  // Генерируем новую еду
+    }
+
+    // Проверяем, произошло ли столкновение
+    if (snake->checkCollision()) {
+        // Столкновение произошло, игра заканчивается
+        game_over(drawing_area);
+        return FALSE;  // Возвращаем FALSE, чтобы остановить таймер
+    }
 
     // Перерисовываем область рисования
     gtk_widget_queue_draw(drawing_area);
@@ -19,9 +31,12 @@ gboolean update_snake(gpointer data) {
     return TRUE;  // Возвращаем TRUE, чтобы таймер продолжал работать
 }
 
-// Функция для запуска игры в том же окне
+
 void start_game(GtkWidget *button, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
+
+    // Сброс состояния змейки (перезапуск)
+    *snake = Snake(20, 20);  // Создаем новую змейку с начальным состоянием
 
     // Преобразуем виджет в окно и получаем его содержимое
     GtkWidget *window = gtk_widget_get_toplevel(button);
@@ -32,11 +47,14 @@ void start_game(GtkWidget *button, gpointer data) {
 
     // Создаем область рисования для игры
     GtkWidget *drawing_area = gtk_drawing_area_new();
-    gtk_widget_set_size_request(drawing_area, 400, 400);  // Размер игрового поля
+    gtk_widget_set_size_request(drawing_area, 400, 400);  // Размер игрового поля     
     gtk_box_pack_start(GTK_BOX(box), drawing_area, TRUE, TRUE, 0);
 
     // Связываем объект Snake с областью рисования
     g_object_set_data(G_OBJECT(drawing_area), "snake", snake);
+
+    Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight()));
+    g_object_set_data(G_OBJECT(drawing_area), "food", food);
 
     // Подключаем событие "draw" для отрисовки змейки
     g_signal_connect(drawing_area, "draw", G_CALLBACK(draw_callback), snake);
@@ -47,6 +65,27 @@ void start_game(GtkWidget *button, gpointer data) {
     // Показываем обновлённые виджеты окна
     gtk_widget_show_all(window);
 }
+
+
+void game_over(GtkWidget* drawing_area) {
+    GtkWidget *window = gtk_widget_get_toplevel(drawing_area);
+    GtkWidget *box = gtk_widget_get_parent(drawing_area);
+
+    // Удаляем область рисования
+    gtk_widget_destroy(drawing_area);
+
+    // Создаем кнопку для перезапуска игры
+    GtkWidget *button = gtk_button_new_with_label("You've lost");
+    gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
+
+    // Подключаем кнопку к функции перезапуска
+    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(window), "snake"));
+    g_signal_connect(button, "clicked", G_CALLBACK(start_game), snake);
+
+    // Обновляем окно
+    gtk_widget_show_all(window);
+}
+
 
 // Функция для создания начального окна с кнопкой
 void activate(GtkApplication *app, gpointer user_data) {

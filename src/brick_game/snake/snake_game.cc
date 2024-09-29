@@ -74,3 +74,16 @@ int Snake::getGridWidth() const {
 int Snake::getGridHeight() const {
     return gridHeight;
 }
+
+bool Snake::checkFoodCollision(Point food) {
+    // Проверка, совпадает ли координата головы змейки с координатами еды
+    const Point& head = body[0];
+    return (head.x == food.x && head.y == food.y);
+}
+
+Point generateRandomFood(int gridWidth, int gridHeight) {
+    Point food;
+    food.x = rand() % gridWidth;
+    food.y = rand() % gridHeight;
+    return food;
+}
