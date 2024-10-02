@@ -81,7 +81,6 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
 
     // Еда (цветок)
     // Еда (яблоко)
-// Еда (яблоко)
 if (food) {
     double foodX = food->x * blockWidth + blockWidth / 2;
     double foodY = food->y * blockHeight + blockHeight / 2;
@@ -100,13 +99,12 @@ if (food) {
 
     // Добавляем листок (зелёный треугольник)
     cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зелёный цвет для листка
-    cairo_move_to(cr, foodX + blockWidth / 5, foodY - blockHeight / 2 - blockHeight / 6);  // Основание листка
-    cairo_line_to(cr, foodX + blockWidth / 2, foodY - blockHeight / 2 - blockHeight / 3);  // Вершина листка
-    cairo_line_to(cr, foodX + blockWidth / 2, foodY - blockHeight / 2);  // Нижняя точка листка
+    cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Основа листка
+    cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Вершина листка
+    cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2);  // Другой конец листка
     cairo_close_path(cr);
     cairo_fill(cr);
 }
-
 
 
     // Завершаем использование градиента
