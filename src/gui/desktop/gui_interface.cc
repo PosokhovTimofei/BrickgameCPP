@@ -22,11 +22,10 @@ gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
     return FALSE;
 }
 
-// Функция обратного вызова для отрисовки
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
+    Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
 
-    // Получаем размер области отрисовки
     GtkAllocation allocation;
     gtk_widget_get_allocation(widget, &allocation);
     int width = allocation.width;
@@ -35,27 +34,90 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     int gridWidth = snake->getGridWidth();
     int gridHeight = snake->getGridHeight();
 
-    // Вычисляем размер одного сегмента змейки
     double blockWidth = static_cast<double>(width) / gridWidth;
     double blockHeight = static_cast<double>(height) / gridHeight;
 
-    // Устанавливаем цвет для рисования змейки
-    cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зеленый цвет для змейки
-
-    // Рисуем тело змейки
     const std::vector<Point>& body = snake->getBody();
-    for (const Point& segment : body) {
-        double x = segment.x * blockWidth;
-        double y = segment.y * blockHeight;
-        cairo_rectangle(cr, x, y, blockWidth, blockHeight);
-        cairo_fill(cr);
+
+    // Создаём градиент для змейки
+    cairo_pattern_t* gradient = cairo_pattern_create_linear(0, 0, width, height);
+    cairo_pattern_add_color_stop_rgb(gradient, 0, 0.0, 1.0, 0.0);  // Светло-зелёный для головы
+    cairo_pattern_add_color_stop_rgb(gradient, 1, 0.0, 0.5, 0.0);  // Тёмно-зелёный для хвоста
+
+    // Устанавливаем градиент для тела змейки
+    cairo_set_source(cr, gradient);
+    cairo_set_line_width(cr, blockWidth * 0.8);  // Толщина тела змейки
+
+    // Рисуем тело змейки как плавную линию
+    cairo_move_to(cr, body[0].x * blockWidth + blockWidth / 2, body[0].y * blockHeight + blockHeight / 2);  // Начало — голова
+
+    for (size_t i = 1; i < body.size(); ++i) {
+        cairo_line_to(cr, body[i].x * blockWidth + blockWidth / 2, body[i].y * blockHeight + blockHeight / 2);
     }
 
-    return FALSE;  // Возвращаем FALSE, чтобы указать, что обработка сигнала завершена
+    cairo_stroke(cr);  // Рисуем линию, которая соединяет сегменты змейки
+
+    // Рисуем голову (выделим её отдельно)
+    const Point& head = body[0];
+    cairo_arc(cr, head.x * blockWidth + blockWidth / 2, head.y * blockHeight + blockHeight / 2, blockWidth / 2, 0, 2 * M_PI);
+    cairo_fill(cr);
+
+    // Добавляем глаза на голову змейки
+    double eyeRadius = blockWidth / 6;
+    double eyeOffsetX = blockWidth / 4;
+    double eyeOffsetY = blockHeight / 4;
+    cairo_set_source_rgb(cr, 1.0, 1.0, 1.0);  // Белый цвет для глаз
+    cairo_arc(cr, head.x * blockWidth + eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius, 0, 2 * M_PI);
+    cairo_fill(cr);
+    cairo_arc(cr, (head.x + 1) * blockWidth - eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius, 0, 2 * M_PI);
+    cairo_fill(cr);
+
+    // Добавляем зрачки
+    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);  // Чёрный цвет
+    cairo_arc(cr, head.x * blockWidth + eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius / 2, 0, 2 * M_PI);
+    cairo_fill(cr);
+    cairo_arc(cr, (head.x + 1) * blockWidth - eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius / 2, 0, 2 * M_PI);
+    cairo_fill(cr);
+
+    // Еда (цветок)
+    // Еда (яблоко)
+// Еда (яблоко)
+if (food) {
+    double foodX = food->x * blockWidth + blockWidth / 2;
+    double foodY = food->y * blockHeight + blockHeight / 2;
+
+    // Рисуем яблоко как красный круг
+    cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);  // Красный цвет для яблока
+    cairo_arc(cr, foodX, foodY, blockWidth / 2, 0, 2 * M_PI);
+    cairo_fill(cr);
+
+    // Добавляем стебель (коричневая линия)
+    cairo_set_source_rgb(cr, 0.5, 0.25, 0.0);  // Коричневый цвет для стебля
+    cairo_set_line_width(cr, blockWidth / 10);
+    cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Начало стебля
+    cairo_line_to(cr, foodX, foodY - blockHeight / 2 - blockHeight / 5);  // Конец стебля
+    cairo_stroke(cr);
+
+    // Добавляем листок (зелёный треугольник)
+    cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зелёный цвет для листка
+    cairo_move_to(cr, foodX + blockWidth / 5, foodY - blockHeight / 2 - blockHeight / 6);  // Основание листка
+    cairo_line_to(cr, foodX + blockWidth / 2, foodY - blockHeight / 2 - blockHeight / 3);  // Вершина листка
+    cairo_line_to(cr, foodX + blockWidth / 2, foodY - blockHeight / 2);  // Нижняя точка листка
+    cairo_close_path(cr);
+    cairo_fill(cr);
 }
 
+
+
+    // Завершаем использование градиента
+    cairo_pattern_destroy(gradient);
+
+    return FALSE;
+}
+
+
 GtkWidget* create_window(GtkApplication *app, Snake* snake) {
-    GtkWidget *window;
+    GtkWidget *window;     
     GtkWidget *drawing_area;
 
     window = gtk_application_window_new(app);
@@ -77,4 +139,3 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake) {
     gtk_widget_show_all(window);  // Показываем все виджеты окна
     return window;
 }
-
