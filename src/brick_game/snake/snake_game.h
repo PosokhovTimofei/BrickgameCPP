@@ -42,6 +42,6 @@ private:
 
 
 
-Point generateRandomFood(int gridWidth, int gridHeight);
+Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake);
 
 #endif // SNAKE_GAME_H

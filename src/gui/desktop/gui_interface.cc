@@ -1,24 +1,30 @@
 #include "gui_interface.h"
 #include "../../brick_game/snake/snake_game.h"
 
-// Обработчик нажатия клавиш
+int current_speed = 200; // Начальное значение
+
+
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
 
     switch (event->keyval) {
         case GDK_KEY_Up:
             snake->setDirection(UP);
+            g_print("Up key pressed\n");
             break;
         case GDK_KEY_Down:
             snake->setDirection(DOWN);
+            g_print("Down key pressed\n");
             break;
         case GDK_KEY_Left:
             snake->setDirection(LEFT);
+            g_print("Left key pressed\n");
             break;
         case GDK_KEY_Right:
             snake->setDirection(RIGHT);
+            g_print("Right key pressed\n");
             break;
-    }
+        }
     return FALSE;
 }
 

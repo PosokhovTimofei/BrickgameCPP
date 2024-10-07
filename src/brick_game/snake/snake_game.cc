@@ -81,9 +81,26 @@ bool Snake::checkFoodCollision(Point food) {
     return (head.x == food.x && head.y == food.y);
 }
 
-Point generateRandomFood(int gridWidth, int gridHeight) {
+Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake) {
     Point food;
-    food.x = rand() % gridWidth;
-    food.y = rand() % gridHeight;
+    bool isOnSnake = true;
+
+    // Продолжаем генерировать еду, пока она не окажется на пустом месте
+    while (isOnSnake) {
+        food.x = rand() % gridWidth;
+        food.y = rand() % gridHeight;
+
+        // Предполагаем, что еда на пустом месте
+        isOnSnake = false;
+
+        // Проверяем, находится ли еда на теле змейки
+        for (const Point& segment : snake.getBody()) {
+            if (segment.x == food.x && segment.y == food.y) {
+                isOnSnake = true;
+                break;
+            }
+        }
+    }
+
     return food;
 }
