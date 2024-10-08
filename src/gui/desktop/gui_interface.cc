@@ -1,36 +1,45 @@
 #include "gui_interface.h"
 #include "../../brick_game/snake/snake_game.h"
 
-int current_speed = 200; // Начальное значение
-
+int current_speed = 200;  // Начальное значение скорости в миллисекундах
+guint update_snake_timer_id = 0;  // ID таймера для последующего перезапуска
 
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
-
     switch (event->keyval) {
         case GDK_KEY_Up:
             snake->setDirection(UP);
-            g_print("Up key pressed\n");
             break;
         case GDK_KEY_Down:
             snake->setDirection(DOWN);
-            g_print("Down key pressed\n");
             break;
         case GDK_KEY_Left:
             snake->setDirection(LEFT);
-            g_print("Left key pressed\n");
             break;
         case GDK_KEY_Right:
             snake->setDirection(RIGHT);
-            g_print("Right key pressed\n");
             break;
-        }
+        case GDK_KEY_w:
+            current_speed = std::max(20, current_speed - 20);  // Увеличиваем скорость
+            g_print("Speed increased, new interval: %d ms\n", current_speed);
+            break;
+    }
     return FALSE;
 }
 
+
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
+    if (!snake) {
+        g_print("Error: Snake data not found!\n");
+        return FALSE;
+    }
+    
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+    if (!food) {
+        g_print("Error: Food data not found!\n");
+        return FALSE;
+    }
 
     GtkAllocation allocation;
     gtk_widget_get_allocation(widget, &allocation);
@@ -63,7 +72,7 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
 
     cairo_stroke(cr);  // Рисуем линию, которая соединяет сегменты змейки
 
-    // Рисуем голову (выделим её отдельно)
+    // Рисуем голову
     const Point& head = body[0];
     cairo_arc(cr, head.x * blockWidth + blockWidth / 2, head.y * blockHeight + blockHeight / 2, blockWidth / 2, 0, 2 * M_PI);
     cairo_fill(cr);
@@ -85,37 +94,32 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     cairo_arc(cr, (head.x + 1) * blockWidth - eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius / 2, 0, 2 * M_PI);
     cairo_fill(cr);
 
-    // Еда (цветок)
     // Еда (яблоко)
-if (food) {
-    double foodX = food->x * blockWidth + blockWidth / 2;
-    double foodY = food->y * blockHeight + blockHeight / 2;
+    if (food) {
+        double foodX = food->x * blockWidth + blockWidth / 2;
+        double foodY = food->y * blockHeight + blockHeight / 2;
 
-    // Рисуем яблоко как красный круг
-    cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);  // Красный цвет для яблока
-    cairo_arc(cr, foodX, foodY, blockWidth / 2, 0, 2 * M_PI);
-    cairo_fill(cr);
+        // Рисуем яблоко как красный круг
+        cairo_set_source_rgb(cr, 1.0, 0.0, 0.0);  // Красный цвет для яблока
+        cairo_arc(cr, foodX, foodY, blockWidth / 2, 0, 2 * M_PI);
+        cairo_fill(cr);
 
-    // Добавляем стебель (коричневая линия)
-    cairo_set_source_rgb(cr, 0.5, 0.25, 0.0);  // Коричневый цвет для стебля
-    cairo_set_line_width(cr, blockWidth / 10);
-    cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Начало стебля
-    cairo_line_to(cr, foodX, foodY - blockHeight / 2 - blockHeight / 5);  // Конец стебля
-    cairo_stroke(cr);
+        // Добавляем стебель (коричневая линия)
+        cairo_set_source_rgb(cr, 0.5, 0.25, 0.0);  // Коричневый цвет для стебля
+        cairo_set_line_width(cr, blockWidth / 10);
+        cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Начало стебля
+        cairo_line_to(cr, foodX, foodY - blockHeight / 2 - blockHeight / 5);  // Конец стебля
+        cairo_stroke(cr);
 
-    // Добавляем листок (зелёный треугольник)
-    cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зелёный цвет для листка
-    cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Основа листка
-    cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Вершина листка
-    cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2);  // Другой конец листка
-    cairo_close_path(cr);
-    cairo_fill(cr);
-}
+        // Добавляем листок (зелёный треугольник)
+        cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зелёный цвет для листка
+        cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Основа листка
+        cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Вершина
+        cairo_line_to(cr, foodX - blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Другой край
+        cairo_fill(cr);
+    }
 
-
-    // Завершаем использование градиента
-    cairo_pattern_destroy(gradient);
-
+    cairo_pattern_destroy(gradient);  // Освобождаем память, выделенную для градиента
     return FALSE;
 }
 

@@ -81,6 +81,7 @@ void start_game(GtkWidget *button, gpointer data) {
     gtk_widget_add_events(window, GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
     g_signal_connect(window, "key-press-event", G_CALLBACK(key_press_event), snake);
 
+
     gtk_widget_show_all(window);
 }
 
