@@ -12,31 +12,29 @@ gboolean update_snake(gpointer data) {
 
     if (!snake || !food) {
         g_print("Error: Snake or food data not found!\n");
-        return FALSE;
+        return FALSE;  // Если данные не найдены, останавливаем таймер
     }
 
-    // Check for collision
+    // Проверяем на столкновение
     if (snake->checkCollision()) {
         game_over(widget);
-        return FALSE;
+        return FALSE;  // Если игра окончена, останавливаем таймер
     }
 
-    // Move the snake
+    // Двигаем змейку
     snake->move();
 
-    // Check for food collision
+    // Проверяем на столкновение с едой
     if (snake->checkFoodCollision(*food)) {
         snake->grow();
         *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
     }
 
-    // Redraw the window
+    // Перерисовываем окно
     gtk_widget_queue_draw(widget);
 
-    return TRUE;  // Return TRUE to continue the timer
+    return TRUE;  // Возвращаем TRUE, чтобы таймер продолжал работать
 }
-
-
 
 void start_game(GtkWidget *button, gpointer data) {
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(button), "snake"));
@@ -70,20 +68,21 @@ void start_game(GtkWidget *button, gpointer data) {
     Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake));
     g_object_set_data(G_OBJECT(drawing_area), "food", food);
 
-    // Устанавливаем начальную скорость (200 миллисекунд)
-    g_object_set_data(G_OBJECT(drawing_area), "speed", GINT_TO_POINTER(200));
+    // Устанавливаем начальную скорость
+    current_speed = normal_speed;
 
     // Подключаем сигнал для отрисовки и обновления змейки
     g_signal_connect(drawing_area, "draw", G_CALLBACK(draw_callback), snake);
-    g_timeout_add(200, update_snake, drawing_area);
+    update_snake_timer_id = g_timeout_add(current_speed, update_snake, drawing_area);
 
     // Включаем поддержку нажатий клавиш для окна
     gtk_widget_add_events(window, GDK_KEY_PRESS_MASK | GDK_KEY_RELEASE_MASK);
-    g_signal_connect(window, "key-press-event", G_CALLBACK(key_press_event), snake);
-
+    g_signal_connect(window, "key-press-event", G_CALLBACK(key_press_event), drawing_area);
+    g_signal_connect(window, "key-release-event", G_CALLBACK(key_release_event), drawing_area);
 
     gtk_widget_show_all(window);
 }
+
 
 // Функция для окончания игры
 void game_over(GtkWidget* drawing_area) {

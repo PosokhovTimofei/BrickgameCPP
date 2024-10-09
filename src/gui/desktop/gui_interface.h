@@ -4,6 +4,12 @@
 #include <gtk/gtk.h>
 #include "../../brick_game/snake/snake_game.h"
 
+extern int current_speed;  // Начальное значение скорости в миллисекундах
+extern int normal_speed;   // Обычная скорость
+extern int accelerated_speed; // Ускоренная скорость при нажатии W
+extern bool is_accelerated; // Флаг ускорения
+extern guint update_snake_timer_id;  // ID таймера для последующего перезапуска
+
 extern guint update_snake_timer_id;
 
 GtkWidget* create_window(GtkApplication *app, Snake* snake);
@@ -13,7 +19,9 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 void game_over(GtkWidget* drawing_area);
 
 gboolean update_snake(gpointer data);
-extern int current_speed;
+
+void restart_timer(GtkWidget *widget);
+gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data);
 
 
 // Добавляем обработчик нажатий клавиш

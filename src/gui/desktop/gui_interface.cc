@@ -1,11 +1,21 @@
 #include "gui_interface.h"
 #include "../../brick_game/snake/snake_game.h"
 
-int current_speed = 200;  // Начальное значение скорости в миллисекундах
-guint update_snake_timer_id = 0;  // ID таймера для последующего перезапуска
+int current_speed = 200;         // Начальное значение скорости в миллисекундах
+int normal_speed = 200;          // Обычная скорость
+int accelerated_speed = 100;     // Ускоренная скорость при нажатии W
+bool is_accelerated = false;     // Флаг ускорения
+guint update_snake_timer_id = 0;
 
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
-    Snake* snake = static_cast<Snake*>(data);
+    GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
+    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(drawing_area), "snake"));
+
+    if (!snake) {
+        g_print("Error: Snake data not found!\n");
+        return FALSE;
+    }
+
     switch (event->keyval) {
         case GDK_KEY_Up:
             snake->setDirection(UP);
@@ -20,13 +30,48 @@ gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
             snake->setDirection(RIGHT);
             break;
         case GDK_KEY_w:
-            current_speed = std::max(20, current_speed - 20);  // Увеличиваем скорость
-            g_print("Speed increased, new interval: %d ms\n", current_speed);
+            if (!is_accelerated) {
+                is_accelerated = true;
+                current_speed = accelerated_speed;
+                restart_timer(drawing_area);
+            }
             break;
     }
     return FALSE;
 }
 
+
+void restart_timer(GtkWidget *widget) {
+    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
+    Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+
+    if (!snake || !food) {
+        g_print("Error: Snake or food data not found before restarting the timer!\n");
+        return;
+    }
+
+    if (update_snake_timer_id != 0) {
+        g_source_remove(update_snake_timer_id);
+        update_snake_timer_id = 0;
+    }
+
+    update_snake_timer_id = g_timeout_add(current_speed, update_snake, widget);
+}
+
+
+
+
+gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
+    GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
+    if (event->keyval == GDK_KEY_w) {
+        if (is_accelerated) {
+            is_accelerated = false;
+            current_speed = normal_speed;
+            restart_timer(drawing_area);
+        }
+    }
+    return FALSE;
+}
 
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
