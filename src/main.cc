@@ -37,19 +37,22 @@ gboolean update_snake(gpointer data) {
 }
 
 void start_game(GtkWidget *button, gpointer data) {
-    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(button), "snake"));
-
-    if (snake == nullptr) {
-        snake = new Snake(20, 20);
-        g_object_set_data(G_OBJECT(button), "snake", snake);
-    } else {
-        *snake = Snake(20, 20);
+    // Останавливаем предыдущий таймер, если он существует
+    if (update_snake_timer_id != 0) {
+        g_source_remove(update_snake_timer_id);
+        update_snake_timer_id = 0;
     }
+
+   // Создаем новую змейку
+    Snake* snake = new Snake(20, 20);
+
+    // Привязываем новую змейку к кнопке для доступа при перезапуске игры
+    g_object_set_data(G_OBJECT(button), "snake", snake);
 
     GtkWidget *window = gtk_widget_get_toplevel(button);
     GtkWidget *box = gtk_widget_get_parent(button);
 
-    // Удаляем все элементы интерфейса
+    // Удаляем все элементы интерфейса для обновления
     GList *children = gtk_container_get_children(GTK_CONTAINER(box));
     for (GList *iter = children; iter != nullptr; iter = iter->next) {
         gtk_widget_destroy(GTK_WIDGET(iter->data));
@@ -61,10 +64,10 @@ void start_game(GtkWidget *button, gpointer data) {
     gtk_widget_set_size_request(drawing_area, 400, 400);
     gtk_box_pack_start(GTK_BOX(box), drawing_area, TRUE, TRUE, 0);
 
-    // Связываем объект Snake с областью рисования
+    // Привязываем объекты `snake` и `food` к области рисования
     g_object_set_data(G_OBJECT(drawing_area), "snake", snake);
 
-    // Создаем еду
+    // Создаем еду и привязываем её
     Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake));
     g_object_set_data(G_OBJECT(drawing_area), "food", food);
 
@@ -83,8 +86,22 @@ void start_game(GtkWidget *button, gpointer data) {
     gtk_widget_show_all(window);
 }
 
+// Функция для перезапуска игры
+void restart_game(GtkWidget *widget, gpointer data) {
+    
+    GtkApplication *app = static_cast<GtkApplication*>(data);
+    GtkWidget *window = gtk_widget_get_toplevel(widget);
+
+    // Закрываем текущее окно
+    gtk_widget_destroy(window);
+
+    // Вызываем активацию приложения заново, чтобы пересоздать окно с начальным состоянием
+    activate(app, nullptr);
+}
+
 
 // Функция для окончания игры
+
 void game_over(GtkWidget* drawing_area) {
     GtkWidget *window = gtk_widget_get_toplevel(drawing_area);
     GtkWidget *box = gtk_widget_get_parent(drawing_area);
@@ -109,7 +126,6 @@ void game_over(GtkWidget* drawing_area) {
         "font-size: 48px; "
         "font-weight: bold; "
         "color: red; "
-        //"text-transform: uppercase; "
         "}", -1, NULL);
 
     GtkStyleContext *context = gtk_widget_get_style_context(label);
@@ -125,13 +141,15 @@ void game_over(GtkWidget* drawing_area) {
 
     gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
 
-    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(window), "snake"));
-    g_object_set_data(G_OBJECT(button), "snake", snake);
+    // Получаем объект приложения
+    GtkApplication *app = static_cast<GtkApplication*>(g_object_get_data(G_OBJECT(window), "app"));
 
-    g_signal_connect(button, "clicked", G_CALLBACK(start_game), snake);
+    // Устанавливаем связь для перезапуска игры
+    g_signal_connect(button, "clicked", G_CALLBACK(restart_game), app);
 
     gtk_widget_show_all(window);
 }
+
 
 // Основная функция активации приложения
 void activate(GtkApplication *app, gpointer user_data) {
@@ -143,6 +161,9 @@ void activate(GtkApplication *app, gpointer user_data) {
     window = gtk_application_window_new(app);
     gtk_window_set_title(GTK_WINDOW(window), "Snake Game");
     gtk_window_set_default_size(GTK_WINDOW(window), 400, 400);
+
+    // Сохраняем указатель на объект приложения
+    g_object_set_data(G_OBJECT(window), "app", app);
 
     // Создаем контейнер
     box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
@@ -156,13 +177,11 @@ void activate(GtkApplication *app, gpointer user_data) {
 
     gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
 
-    Snake* snake = new Snake(20, 20);
-    g_object_set_data(G_OBJECT(button), "snake", snake);
-
-    g_signal_connect(button, "clicked", G_CALLBACK(start_game), snake);
+    g_signal_connect(button, "clicked", G_CALLBACK(start_game), nullptr);
 
     gtk_widget_show_all(window);
 }
+
 
 // Главная функция
 int main(int argc, char **argv) {

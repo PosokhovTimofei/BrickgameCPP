@@ -42,13 +42,19 @@ gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
 
 
 void restart_timer(GtkWidget *widget) {
-    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
-    Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+    
+if (!G_IS_OBJECT(widget)) {
+    g_print("Error: Invalid object passed to g_object_get_data\n");
+      // Останавливаем таймер или дальнейшую обработку
+}
 
-    if (!snake || !food) {
-        g_print("Error: Snake or food data not found before restarting the timer!\n");
-        return;
-    }
+Snake *snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
+Point *food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+
+if (!snake || !food) {
+    g_print("Error: Snake or food data not found before restarting the timer!\n");
+    
+}
 
     if (update_snake_timer_id != 0) {
         g_source_remove(update_snake_timer_id);

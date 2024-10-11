@@ -17,6 +17,8 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake);
 // Объявление функции обратного вызова для отрисовки
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 void game_over(GtkWidget* drawing_area);
+void restart_game(GtkWidget *widget, gpointer data);
+void activate(GtkApplication *app, gpointer user_data);
 
 gboolean update_snake(gpointer data);
 
