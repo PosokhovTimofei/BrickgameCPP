@@ -1,5 +1,9 @@
 #include "snake_game.h"
 
+int Snake::getLength() const {
+    return body.size();  // Предполагается, что body — это контейнер, содержащий сегменты змейки
+}
+
 Snake::Snake(int gridWidth, int gridHeight)
     : gridWidth(gridWidth), gridHeight(gridHeight), direction(Direction::RIGHT), isAlive(true) {
     

@@ -23,6 +23,7 @@ public:
     void grow();
     bool checkCollision();
     const std::vector<Point>& getBody() const;
+    int getLength() const;
 
     // Методы для получения размеров сетки
     int getGridWidth() const;

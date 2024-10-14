@@ -7,34 +7,36 @@
 // Обновленный код для обновления змейки
 gboolean update_snake(gpointer data) {
     GtkWidget *widget = static_cast<GtkWidget*>(data);
-    Snake *snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
-    Point *food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
+    Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
 
     if (!snake || !food) {
         g_print("Error: Snake or food data not found!\n");
-        return FALSE;  // Если данные не найдены, останавливаем таймер
+        return FALSE;  // Останавливаем таймер, если данные не найдены
     }
 
-    // Проверяем на столкновение
     if (snake->checkCollision()) {
         game_over(widget);
-        return FALSE;  // Если игра окончена, останавливаем таймер
+        return FALSE;  // Останавливаем таймер при окончании игры
     }
 
-    // Двигаем змейку
+    // Проверка на достижение длины в 200 единиц для победы
+    if (snake->getLength() >= 100) {
+        game_won(widget);
+        return FALSE;  // Останавливаем таймер при победе
+    }
+
     snake->move();
 
-    // Проверяем на столкновение с едой
     if (snake->checkFoodCollision(*food)) {
         snake->grow();
         *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
     }
 
-    // Перерисовываем окно
     gtk_widget_queue_draw(widget);
-
-    return TRUE;  // Возвращаем TRUE, чтобы таймер продолжал работать
+    return TRUE;  // Продолжаем работу таймера
 }
+
 
 void start_game(GtkWidget *button, gpointer data) {
     // Останавливаем предыдущий таймер, если он существует
@@ -181,6 +183,57 @@ void activate(GtkApplication *app, gpointer user_data) {
 
     gtk_widget_show_all(window);
 }
+
+void game_won(GtkWidget* drawing_area) {
+    GtkWidget *window = gtk_widget_get_toplevel(drawing_area);
+    GtkWidget *box = gtk_widget_get_parent(drawing_area);
+
+    // Удаляем область рисования
+    if (drawing_area && GTK_IS_WIDGET(drawing_area)) {
+        gtk_widget_destroy(drawing_area);
+    }
+
+    // Удаляем старые виджеты (если они есть)
+    GList *children = gtk_container_get_children(GTK_CONTAINER(box));
+    for (GList *iter = children; iter != nullptr; iter = iter->next) {
+        gtk_widget_destroy(GTK_WIDGET(iter->data));
+    }
+    g_list_free(children);
+
+    // Создаем метку "YOU WON!"
+    GtkWidget *label = gtk_label_new("YOU WON!");
+
+    // Применяем стиль для текста
+    GtkCssProvider *provider = gtk_css_provider_new();
+    gtk_css_provider_load_from_data(provider,
+        "label { "
+        "font-size: 48px; "
+        "font-weight: bold; "
+        "color: green; "
+        "}", -1, NULL);
+
+    GtkStyleContext *context = gtk_widget_get_style_context(label);
+    gtk_style_context_add_provider(context, GTK_STYLE_PROVIDER(provider), GTK_STYLE_PROVIDER_PRIORITY_USER);
+
+    gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
+
+    // Создаем кнопку для перезапуска игры
+    GtkWidget *button = gtk_button_new_with_label("Restart Game");
+    gtk_widget_set_size_request(button, 100, 50);
+    gtk_widget_set_halign(button, GTK_ALIGN_CENTER);
+    gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+
+    gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
+
+    // Получаем объект приложения
+    GtkApplication *app = static_cast<GtkApplication*>(g_object_get_data(G_OBJECT(window), "app"));
+
+    // Устанавливаем связь для перезапуска игры
+    g_signal_connect(button, "clicked", G_CALLBACK(restart_game), app);
+
+    gtk_widget_show_all(window);
+}
+
 
 
 // Главная функция
