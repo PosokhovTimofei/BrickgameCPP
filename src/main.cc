@@ -9,6 +9,7 @@ gboolean update_snake(gpointer data) {
     GtkWidget *widget = static_cast<GtkWidget*>(data);
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
+    GtkLabel* score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "score_label"));
 
     if (!snake || !food) {
         g_print("Error: Snake or food data not found!\n");
@@ -31,7 +32,13 @@ gboolean update_snake(gpointer data) {
     if (snake->checkFoodCollision(*food)) {
         snake->grow();
         *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
+
+         // Обновляем счет
+        gchar score_text[20];
+        snprintf(score_text, sizeof(score_text), "Score: %d", snake->getLength());
+        gtk_label_set_text(score_label, score_text);
     }
+    
 
     gtk_widget_queue_draw(widget);
     return TRUE;  // Продолжаем работу таймера
@@ -72,6 +79,11 @@ void start_game(GtkWidget *button, gpointer data) {
     // Создаем еду и привязываем её
     Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake));
     g_object_set_data(G_OBJECT(drawing_area), "food", food);
+
+     // Создаем метку для отображения счета
+    GtkWidget *score_label = gtk_label_new("Score: 0");
+    g_object_set_data(G_OBJECT(drawing_area), "score_label", score_label);
+    gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
 
     // Устанавливаем начальную скорость
     current_speed = normal_speed;
