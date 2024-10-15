@@ -1,7 +1,12 @@
 #include "gui/desktop/gui_interface.h"
 #include "brick_game/snake/snake_game.h"
 
-// Переменная для хранения ID таймера
+void update_score_label(GtkLabel *score_label, int score) {
+    gchar *score_markup = g_markup_printf_escaped(
+        "<span font='20' color='red'>Score: %d</span>", score);
+    gtk_label_set_markup(score_label, score_markup);
+    
+}
 
 
 // Обновленный код для обновления змейки
@@ -10,6 +15,7 @@ gboolean update_snake(gpointer data) {
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
     GtkLabel* score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "score_label"));
+    GtkLabel* high_score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "high_score_label"));
 
     if (!snake || !food) {
         g_print("Error: Snake or food data not found!\n");
@@ -17,6 +23,15 @@ gboolean update_snake(gpointer data) {
     }
 
     if (snake->checkCollision()) {
+        // Сохраняем рекорд, если текущий счет больше
+        if (snake->getLength() > high_score) {
+            high_score = snake->getLength();
+            save_high_score(high_score);
+            gchar high_score_text[30];
+            snprintf(high_score_text, sizeof(high_score_text), "High Score: %d", high_score);
+            gtk_label_set_text(high_score_label, high_score_text);
+        }
+
         game_over(widget);
         return FALSE;  // Останавливаем таймер при окончании игры
     }
@@ -30,19 +45,17 @@ gboolean update_snake(gpointer data) {
     snake->move();
 
     if (snake->checkFoodCollision(*food)) {
+        int current_score = snake->getLength();
+        update_score_label(score_label, current_score);  // Используем только эту функцию для обновления
+
         snake->grow();
         *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
-
-         // Обновляем счет
-        gchar score_text[20];
-        snprintf(score_text, sizeof(score_text), "Score: %d", snake->getLength());
-        gtk_label_set_text(score_label, score_text);
     }
-    
 
     gtk_widget_queue_draw(widget);
     return TRUE;  // Продолжаем работу таймера
 }
+
 
 
 void start_game(GtkWidget *button, gpointer data) {
@@ -52,7 +65,7 @@ void start_game(GtkWidget *button, gpointer data) {
         update_snake_timer_id = 0;
     }
 
-   // Создаем новую змейку
+    // Создаем новую змейку
     Snake* snake = new Snake(20, 20);
 
     // Привязываем новую змейку к кнопке для доступа при перезапуске игры
@@ -68,9 +81,29 @@ void start_game(GtkWidget *button, gpointer data) {
     }
     g_list_free(children);
 
+    // Создаем метку для отображения счета
+    GtkWidget *score_label = gtk_label_new(NULL);
+    gchar *score_markup = g_markup_printf_escaped(
+        "<span font='20' color='red'>Score: 0</span>");
+    gtk_label_set_markup(GTK_LABEL(score_label), score_markup);
+    g_free(score_markup);
+    g_object_set_data(G_OBJECT(box), "score_label", score_label);
+    gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
+
+    // Создаем метку для отображения наивысшего счета
+    GtkWidget *high_score_label = gtk_label_new(NULL);
+    gchar high_score_text[30];
+    snprintf(high_score_text, sizeof(high_score_text), "High Score: %d", high_score);
+    gchar *high_score_markup = g_markup_printf_escaped(
+        "<span font='20' color='blue'>%s</span>", high_score_text);
+    gtk_label_set_markup(GTK_LABEL(high_score_label), high_score_markup);
+    g_free(high_score_markup);
+    g_object_set_data(G_OBJECT(box), "high_score_label", high_score_label);
+    gtk_box_pack_start(GTK_BOX(box), high_score_label, FALSE, FALSE, 0);
+
     // Создаем область рисования
     GtkWidget *drawing_area = gtk_drawing_area_new();
-    gtk_widget_set_size_request(drawing_area, 400, 400);
+    gtk_widget_set_size_request(drawing_area, 800, 800);
     gtk_box_pack_start(GTK_BOX(box), drawing_area, TRUE, TRUE, 0);
 
     // Привязываем объекты `snake` и `food` к области рисования
@@ -80,10 +113,9 @@ void start_game(GtkWidget *button, gpointer data) {
     Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake));
     g_object_set_data(G_OBJECT(drawing_area), "food", food);
 
-     // Создаем метку для отображения счета
-    GtkWidget *score_label = gtk_label_new("Score: 0");
+    // Привязываем метки к области рисования для доступа при обновлении
     g_object_set_data(G_OBJECT(drawing_area), "score_label", score_label);
-    gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
+    g_object_set_data(G_OBJECT(drawing_area), "high_score_label", high_score_label);
 
     // Устанавливаем начальную скорость
     current_speed = normal_speed;
@@ -99,6 +131,8 @@ void start_game(GtkWidget *button, gpointer data) {
 
     gtk_widget_show_all(window);
 }
+
+
 
 // Функция для перезапуска игры
 void restart_game(GtkWidget *widget, gpointer data) {
@@ -167,6 +201,7 @@ void game_over(GtkWidget* drawing_area) {
 
 // Основная функция активации приложения
 void activate(GtkApplication *app, gpointer user_data) {
+    load_high_score();
     GtkWidget *window;
     GtkWidget *button;
     GtkWidget *box;

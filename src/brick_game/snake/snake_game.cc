@@ -1,5 +1,8 @@
 #include "snake_game.h"
 
+
+int high_score = 0;
+
 int Snake::getLength() const {
     return body.size();  // Предполагается, что body — это контейнер, содержащий сегменты змейки
 }
@@ -7,7 +10,7 @@ int Snake::getLength() const {
 Snake::Snake(int gridWidth, int gridHeight)
     : gridWidth(gridWidth), gridHeight(gridHeight), direction(Direction::RIGHT), isAlive(true) {
     
-    int initialLength = 2;
+    int initialLength = 4;
     int startX = gridWidth / 2;
     int startY = gridHeight / 2;
 
@@ -41,10 +44,10 @@ void Snake::move() {
 
 void Snake::setDirection(Direction newDirection) {
     // Проверяем, чтобы змейка не разворачивалась на 180 градусов
-    if ((direction == UP && newDirection != DOWN) ||
-        (direction == DOWN && newDirection != UP) ||
-        (direction == LEFT && newDirection != RIGHT) ||
-        (direction == RIGHT && newDirection != LEFT)) {
+     if ((direction == UP && newDirection != DOWN) ||
+         (direction == DOWN && newDirection != UP) ||
+         (direction == LEFT && newDirection != RIGHT) ||
+         (direction == RIGHT && newDirection != LEFT)) {
         direction = newDirection;
     }
 }

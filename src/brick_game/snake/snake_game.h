@@ -32,6 +32,8 @@ public:
     // Метод для смены направления
     void setDirection(Direction newDirection);
     bool checkFoodCollision(Point food);
+
+    
     
 
 private:

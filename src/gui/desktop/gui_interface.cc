@@ -85,7 +85,7 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
         g_print("Error: Snake data not found!\n");
         return FALSE;
     }
-    
+
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
     if (!food) {
         g_print("Error: Food data not found!\n");
@@ -105,10 +105,17 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
 
     const std::vector<Point>& body = snake->getBody();
 
-    // Создаём градиент для змейки
+    // Отрисовка верхней границы
+    cairo_set_source_rgb(cr, 0, 0, 0); // Черный цвет
+    cairo_set_line_width(cr, 2); // Ширина линии в 2 пикселя
+    cairo_move_to(cr, 0, 0); // Начало линии (левый верхний угол)
+    cairo_line_to(cr, width, 0); // Конец линии (правый верхний угол)
+    cairo_stroke(cr); // Отрисовываем линию
+
+    // Создаем градиент для змейки
     cairo_pattern_t* gradient = cairo_pattern_create_linear(0, 0, width, height);
-    cairo_pattern_add_color_stop_rgb(gradient, 0, 0.0, 1.0, 0.0);  // Светло-зелёный для головы
-    cairo_pattern_add_color_stop_rgb(gradient, 1, 0.0, 0.5, 0.0);  // Тёмно-зелёный для хвоста
+    cairo_pattern_add_color_stop_rgb(gradient, 0, 0.0, 1.0, 0.0);  // Светло-зеленый для головы
+    cairo_pattern_add_color_stop_rgb(gradient, 1, 0.0, 0.5, 0.0);  // Темно-зеленый для хвоста
 
     // Устанавливаем градиент для тела змейки
     cairo_set_source(cr, gradient);
@@ -139,7 +146,7 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     cairo_fill(cr);
 
     // Добавляем зрачки
-    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);  // Чёрный цвет
+    cairo_set_source_rgb(cr, 0.0, 0.0, 0.0);  // Черный цвет
     cairo_arc(cr, head.x * blockWidth + eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius / 2, 0, 2 * M_PI);
     cairo_fill(cr);
     cairo_arc(cr, (head.x + 1) * blockWidth - eyeOffsetX, head.y * blockHeight + eyeOffsetY, eyeRadius / 2, 0, 2 * M_PI);
@@ -162,8 +169,8 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
         cairo_line_to(cr, foodX, foodY - blockHeight / 2 - blockHeight / 5);  // Конец стебля
         cairo_stroke(cr);
 
-        // Добавляем листок (зелёный треугольник)
-        cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зелёный цвет для листка
+        // Добавляем листок (зеленый треугольник)
+        cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зеленый цвет для листка
         cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Основа листка
         cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Вершина
         cairo_line_to(cr, foodX - blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Другой край
@@ -173,6 +180,7 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     cairo_pattern_destroy(gradient);  // Освобождаем память, выделенную для градиента
     return FALSE;
 }
+
 
 
 GtkWidget* create_window(GtkApplication *app, Snake* snake) {
@@ -197,4 +205,21 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake) {
 
     gtk_widget_show_all(window);  // Показываем все виджеты окна
     return window;
+}
+
+void load_high_score() {
+    std::ifstream infile("highscore.txt");
+    if (infile.is_open()) {
+        infile >> high_score;
+        infile.close();
+    }
+}
+
+// Функция для сохранения рекорда в файл
+void save_high_score(int score) {
+    std::ofstream outfile("highscore.txt");
+    if (outfile.is_open()) {
+        outfile << score;
+        outfile.close();
+    }
 }
