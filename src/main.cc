@@ -1,15 +1,19 @@
 #include "gui/desktop/gui_interface.h"
 #include "brick_game/snake/snake_game.h"
 
+// Реализация функции
 void update_score_label(GtkLabel *score_label, int score) {
     gchar *score_markup = g_markup_printf_escaped(
         "<span font='20' color='red'>Score: %d</span>", score);
     gtk_label_set_markup(score_label, score_markup);
-    
+
+    // Принудительное обновление метки
+    gtk_widget_queue_draw(GTK_WIDGET(score_label));
+
+    g_free(score_markup);
 }
 
 
-// Обновленный код для обновления змейки
 gboolean update_snake(gpointer data) {
     GtkWidget *widget = static_cast<GtkWidget*>(data);
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(widget), "snake"));
@@ -23,30 +27,34 @@ gboolean update_snake(gpointer data) {
     }
 
     if (snake->checkCollision()) {
-        // Сохраняем рекорд, если текущий счет больше
         if (snake->getLength() > high_score) {
+            // Обновляем наивысший счет
             high_score = snake->getLength();
             save_high_score(high_score);
-            gchar high_score_text[30];
-            snprintf(high_score_text, sizeof(high_score_text), "High Score: %d", high_score);
-            gtk_label_set_text(high_score_label, high_score_text);
+
+            // Обновляем метку наивысшего счета
+            update_score_label(high_score_label, high_score);
         }
 
         game_over(widget);
-        return FALSE;  // Останавливаем таймер при окончании игры
-    }
-
-    // Проверка на достижение длины в 200 единиц для победы
-    if (snake->getLength() >= 100) {
-        game_won(widget);
-        return FALSE;  // Останавливаем таймер при победе
+        return FALSE;
     }
 
     snake->move();
 
     if (snake->checkFoodCollision(*food)) {
         int current_score = snake->getLength();
-        update_score_label(score_label, current_score);  // Используем только эту функцию для обновления
+
+        // Обновляем метку текущего счета
+        update_score_label(score_label, current_score);
+
+        // Если текущий счет превысил наивысший, обновляем high score
+        if (current_score > high_score) {
+            high_score = current_score;
+
+            // Обновляем метку наивысшего счета
+            update_score_label(high_score_label, high_score);
+        }
 
         snake->grow();
         *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
