@@ -1,6 +1,7 @@
 #include "gui_interface.h"
 #include "../../brick_game/snake/snake_game.h"
 
+namespace s21{
 int current_speed = 200;         // Начальное значение скорости в миллисекундах
 int normal_speed = 200;          // Обычная скорость
 int accelerated_speed = 100;     // Ускоренная скорость при нажатии W
@@ -222,4 +223,5 @@ void save_high_score(int score) {
         outfile << score;
         outfile.close();
     }
+}
 }

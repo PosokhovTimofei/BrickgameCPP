@@ -5,6 +5,8 @@
 #include <cstdlib>
 #include <cmath>
 
+namespace s21 {
+
 enum Direction {
     UP,
     DOWN,
@@ -48,5 +50,6 @@ private:
 
 
 Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake);
+}
 
 #endif // SNAKE_GAME_H

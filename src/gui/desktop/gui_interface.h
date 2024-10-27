@@ -5,6 +5,8 @@
 #include <gtk/gtk.h>
 #include "../../brick_game/snake/snake_game.h"
 
+namespace s21{
+
 extern int current_speed;  // Начальное значение скорости в миллисекундах
 extern int normal_speed;   // Обычная скорость
 extern int accelerated_speed; // Ускоренная скорость при нажатии W
@@ -36,5 +38,5 @@ void update_score_label(GtkLabel *score_label, int score);
 
 // Добавляем обработчик нажатий клавиш
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data);
-
+}
 #endif // GUI_INT

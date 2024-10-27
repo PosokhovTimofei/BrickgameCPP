@@ -1,6 +1,7 @@
 #include "gui/desktop/gui_interface.h"
 #include "brick_game/snake/snake_game.h"
 
+namespace s21{
 // Реализация функции
 void update_score_label(GtkLabel *score_label, int score) {
     gchar *score_markup = g_markup_printf_escaped(
@@ -288,7 +289,7 @@ void game_won(GtkWidget* drawing_area) {
 
     gtk_widget_show_all(window);
 }
-
+}
 
 
 // Главная функция
@@ -297,7 +298,7 @@ int main(int argc, char **argv) {
     int status;
 
     app = gtk_application_new("org.gtk.example", G_APPLICATION_FLAGS_NONE);
-    g_signal_connect(app, "activate", G_CALLBACK(activate), nullptr);
+    g_signal_connect(app, "activate", G_CALLBACK(s21::activate), nullptr);
 
     status = g_application_run(G_APPLICATION(app), argc, argv);
     g_object_unref(app);

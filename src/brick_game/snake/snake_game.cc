@@ -1,6 +1,8 @@
 #include "snake_game.h"
 
 
+namespace s21 {
+
 int high_score = 0;
 
 int Snake::getLength() const {
@@ -110,4 +112,5 @@ Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake) {
     }
 
     return food;
+}
 }
