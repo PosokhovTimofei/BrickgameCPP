@@ -2,6 +2,8 @@
 #define SNAKE_GAME_H
 
 #include <vector>
+#include <cstdlib>
+#include <cmath>
 
 enum Direction {
     UP,

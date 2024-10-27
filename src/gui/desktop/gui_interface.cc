@@ -124,7 +124,7 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     // Рисуем тело змейки как плавную линию
     cairo_move_to(cr, body[0].x * blockWidth + blockWidth / 2, body[0].y * blockHeight + blockHeight / 2);  // Начало — голова
 
-    for (size_t i = 1; i < body.size(); ++i) {
+    for (std::size_t i = 1; i < body.size(); ++i) {
         cairo_line_to(cr, body[i].x * blockWidth + blockWidth / 2, body[i].y * blockHeight + blockHeight / 2);
     }
 

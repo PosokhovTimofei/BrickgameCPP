@@ -63,7 +63,7 @@ bool Snake::checkCollision() {
         return true;
 
     // Проверка на столкновение с телом
-    for (size_t i = 1; i < body.size(); ++i) {
+    for (std::size_t i = 1; i < body.size(); ++i) {
         if (head.x == body[i].x && head.y == body[i].y)
             return true;
     }
