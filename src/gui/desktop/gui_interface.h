@@ -7,6 +7,7 @@
 
 namespace s21{
 
+extern int is_pressed;
 extern int current_speed;  // Начальное значение скорости в миллисекундах
 extern int normal_speed;   // Обычная скорость
 extern int accelerated_speed; // Ускоренная скорость при нажатии W

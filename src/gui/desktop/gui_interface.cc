@@ -4,7 +4,7 @@
 namespace s21{
 int current_speed = 200;         // Начальное значение скорости в миллисекундах
 int normal_speed = 200;          // Обычная скорость
-int accelerated_speed = 100;     // Ускоренная скорость при нажатии W
+int accelerated_speed = 90;     // Ускоренная скорость при нажатии W
 bool is_accelerated = false;     // Флаг ускорения
 guint update_snake_timer_id = 0;
 
@@ -31,6 +31,7 @@ gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
             snake->setDirection(RIGHT);
             break;
         case GDK_KEY_w:
+            
             if (!is_accelerated) {
                 is_accelerated = true;
                 current_speed = accelerated_speed;
@@ -57,15 +58,14 @@ if (!snake || !food) {
     
 }
 
+
     if (update_snake_timer_id != 0) {
         g_source_remove(update_snake_timer_id);
         update_snake_timer_id = 0;
     }
-
+    
     update_snake_timer_id = g_timeout_add(current_speed, update_snake, widget);
 }
-
-
 
 
 gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {

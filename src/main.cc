@@ -2,6 +2,7 @@
 #include "brick_game/snake/snake_game.h"
 
 namespace s21{
+    int level = 1;
 // Реализация функции
 void update_score_label(GtkLabel *score_label, int score) {
     gchar *score_markup = g_markup_printf_escaped(
@@ -45,6 +46,20 @@ gboolean update_snake(gpointer data) {
 
     if (snake->checkFoodCollision(*food)) {
         int current_score = snake->getLength();
+        
+        // Если клавиша W не нажата, увеличиваем уровень и меняем скорость на основе уровня
+        if (!is_accelerated) {
+            if (current_score % 5 == 0) {
+                level++;
+                normal_speed -= 40;  // Уменьшаем скорость с повышением уровня
+                if (normal_speed < 50) {  // Ограничиваем минимальную скорость
+                    normal_speed = 50;
+                }
+                current_speed = normal_speed;  // Устанавливаем текущую скорость как нормальную
+                restart_timer(widget);  // Перезапускаем таймер
+            }
+        }
+    
 
         // Обновляем метку текущего счета
         update_score_label(score_label, current_score);
