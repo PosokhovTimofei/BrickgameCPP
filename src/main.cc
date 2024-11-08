@@ -22,6 +22,7 @@ gboolean update_snake(gpointer data) {
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
     GtkLabel* score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "score_label"));
     GtkLabel* high_score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "high_score_label"));
+    GtkLabel* level_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "level_label"));
 
     if (!snake || !food) {
         g_print("Error: Snake or food data not found!\n");
@@ -46,17 +47,25 @@ gboolean update_snake(gpointer data) {
 
     if (snake->checkFoodCollision(*food)) {
         int current_score = snake->getLength();
+        gchar *score_text = g_strdup_printf("Score: %d", current_score);
+        gtk_label_set_text(score_label, score_text);
+        g_free(score_text);
         
         // Если клавиша W не нажата, увеличиваем уровень и меняем скорость на основе уровня
         if (!is_accelerated) {
             if (current_score % 5 == 0) {
                 level++;
-                normal_speed -= 40;  // Уменьшаем скорость с повышением уровня
+                normal_speed -= 11;  // Уменьшаем скорость с повышением уровня
                 if (normal_speed < 50) {  // Ограничиваем минимальную скорость
                     normal_speed = 50;
                 }
                 current_speed = normal_speed;  // Устанавливаем текущую скорость как нормальную
                 restart_timer(widget);  // Перезапускаем таймер
+                gchar *level_text = g_strdup_printf("Level: %d", level);
+            gtk_label_set_text(level_label, level_text);  // Обновляем уровень
+            g_free(level_text);
+
+            g_print("Level increased to %d, normal_speed set to %d\n", level, normal_speed);
             }
         }
     
@@ -114,6 +123,14 @@ void start_game(GtkWidget *button, gpointer data) {
     g_object_set_data(G_OBJECT(box), "score_label", score_label);
     gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
 
+     // Создаем метку уровня и добавляем её в контейнер
+    GtkWidget* level_label = gtk_label_new("Level: 1");
+    gtk_widget_set_halign(level_label, GTK_ALIGN_START);
+    gtk_widget_set_valign(level_label, GTK_ALIGN_START);
+    g_object_set_data(G_OBJECT(box), "level_label", level_label);  // Привязка метки уровня
+    gtk_box_pack_start(GTK_BOX(box), level_label, FALSE, FALSE, 0);
+
+
     // Создаем метку для отображения наивысшего счета
     GtkWidget *high_score_label = gtk_label_new(NULL);
     gchar high_score_text[30];
@@ -140,6 +157,8 @@ void start_game(GtkWidget *button, gpointer data) {
     // Привязываем метки к области рисования для доступа при обновлении
     g_object_set_data(G_OBJECT(drawing_area), "score_label", score_label);
     g_object_set_data(G_OBJECT(drawing_area), "high_score_label", high_score_label);
+    g_object_set_data(G_OBJECT(drawing_area), "level_label", level_label);
+
 
     // Устанавливаем начальную скорость
     current_speed = normal_speed;
