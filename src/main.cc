@@ -59,8 +59,8 @@ gboolean update_snake(gpointer data) {
                 if (normal_speed <= 101) {  // Ограничиваем минимальную скорость
                     normal_speed = 101;
                 }
-                 gchar *level_text = g_strdup_printf("Level: %d", level);
-                gtk_label_set_text(level_label, level_text);  // Обновляем уровень
+                gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: %d</span>", level);
+                gtk_label_set_markup(GTK_LABEL(level_label), level_text);  // Обновляем текст с разметкой
                 g_free(level_text);
 
                 g_print("Level increased to %d, normal_speed set to %d\n", level, normal_speed);
@@ -127,8 +127,12 @@ void start_game(GtkWidget *button, gpointer data) {
     g_object_set_data(G_OBJECT(box), "score_label", score_label);
     gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
 
-     // Создаем метку уровня и добавляем её в контейнер
-    GtkWidget* level_label = gtk_label_new("Level: 1");
+     // Создаем метку уровня и добавляем её в контейнер 
+    GtkWidget* level_label = gtk_label_new(NULL);  // Устанавливаем NULL, так как текст будет установлен с помощью разметки
+    gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: 1</span>");  // 18 - размер шрифта, #800080 - фиолетовый цвет
+    gtk_label_set_markup(GTK_LABEL(level_label), level_text);
+    g_free(level_text);
+
     gtk_widget_set_halign(level_label, GTK_ALIGN_START);
     gtk_widget_set_valign(level_label, GTK_ALIGN_START);
     g_object_set_data(G_OBJECT(box), "level_label", level_label);  // Привязка метки уровня
