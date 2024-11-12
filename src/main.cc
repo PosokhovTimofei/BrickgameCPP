@@ -52,20 +52,24 @@ gboolean update_snake(gpointer data) {
         g_free(score_text);
         
         // Если клавиша W не нажата, увеличиваем уровень и меняем скорость на основе уровня
-        if (!is_accelerated) {
-            if (current_score % 5 == 0) {
+        if (!is_accelerated || is_accelerated) {
+            if (current_score % 5 == 0 && level <= 10) {
                 level++;
                 normal_speed -= 11;  // Уменьшаем скорость с повышением уровня
-                if (normal_speed < 50) {  // Ограничиваем минимальную скорость
-                    normal_speed = 50;
+                if (normal_speed <= 101) {  // Ограничиваем минимальную скорость
+                    normal_speed = 101;
                 }
-                current_speed = normal_speed;  // Устанавливаем текущую скорость как нормальную
-                restart_timer(widget);  // Перезапускаем таймер
-                gchar *level_text = g_strdup_printf("Level: %d", level);
-            gtk_label_set_text(level_label, level_text);  // Обновляем уровень
-            g_free(level_text);
+                 gchar *level_text = g_strdup_printf("Level: %d", level);
+                gtk_label_set_text(level_label, level_text);  // Обновляем уровень
+                g_free(level_text);
 
-            g_print("Level increased to %d, normal_speed set to %d\n", level, normal_speed);
+                g_print("Level increased to %d, normal_speed set to %d\n", level, normal_speed);
+                
+                current_speed = normal_speed;  // Устанавливаем текущую скорость как нормальную
+                if (!is_accelerated){
+                restart_timer(widget);  // Перезапускаем таймер
+               
+                }
             }
         }
     
