@@ -2,17 +2,21 @@
 #include "brick_game/snake/snake_game.h"
 
 namespace s21{
+
+    bool is_game_active = true;
     int level = 1;
-// Реализация функции
-void update_score_label(GtkLabel *score_label, int score) {
-    gchar *score_markup = g_markup_printf_escaped(
-        "<span font='20' color='red'>Score: %d</span>", score);
-    gtk_label_set_markup(score_label, score_markup);
 
-    // Принудительное обновление метки
-    gtk_widget_queue_draw(GTK_WIDGET(score_label));
 
-    g_free(score_markup);
+    // Реализация функции
+    void update_score_label(GtkLabel *score_label, int score) {
+        gchar *score_markup = g_markup_printf_escaped(
+            "<span font='20' color='red'>Score: %d</span>", score);
+        gtk_label_set_markup(score_label, score_markup);
+
+        // Принудительное обновление метки
+        gtk_widget_queue_draw(GTK_WIDGET(score_label));
+
+        g_free(score_markup);
 }
 
 
@@ -23,12 +27,6 @@ gboolean update_snake(gpointer data) {
     GtkLabel* score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "score_label"));
     GtkLabel* high_score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "high_score_label"));
     GtkLabel* level_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "level_label"));
-
-    if (!snake || !food) {
-        g_print("Error: Snake or food data not found!\n");
-        return FALSE;  // Останавливаем таймер, если данные не найдены
-    }
-
     if (snake->checkCollision()) {
         if (snake->getLength() > high_score) {
             // Обновляем наивысший счет
@@ -62,9 +60,6 @@ gboolean update_snake(gpointer data) {
                 gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: %d</span>", level);
                 gtk_label_set_markup(GTK_LABEL(level_label), level_text);  // Обновляем текст с разметкой
                 g_free(level_text);
-
-                g_print("Level increased to %d, normal_speed set to %d\n", level, normal_speed);
-                
                 current_speed = normal_speed;  // Устанавливаем текущую скорость как нормальную
                 if (!is_accelerated){
                 restart_timer(widget);  // Перезапускаем таймер
@@ -96,11 +91,7 @@ gboolean update_snake(gpointer data) {
 
 
 void start_game(GtkWidget *button, gpointer data) {
-    // Останавливаем предыдущий таймер, если он существует
-    if (update_snake_timer_id != 0) {
-        g_source_remove(update_snake_timer_id);
-        update_snake_timer_id = 0;
-    }
+    is_game_active = true;
 
     // Создаем новую змейку
     Snake* snake = new Snake(20, 20);
@@ -184,26 +175,13 @@ void start_game(GtkWidget *button, gpointer data) {
 }
 
 
-
-// Функция для перезапуска игры
-void restart_game(GtkWidget *widget, gpointer data) {
-    
-    GtkApplication *app = static_cast<GtkApplication*>(data);
-    GtkWidget *window = gtk_widget_get_toplevel(widget);
-
-    // Закрываем текущее окно
-    gtk_widget_destroy(window);
-
-    // Вызываем активацию приложения заново, чтобы пересоздать окно с начальным состоянием
-    activate(app, nullptr);
-}
-
-
 // Функция для окончания игры
 
 void game_over(GtkWidget* drawing_area) {
     GtkWidget *window = gtk_widget_get_toplevel(drawing_area);
     GtkWidget *box = gtk_widget_get_parent(drawing_area);
+
+    is_game_active = false;
 
     // Удаляем область рисования
     gtk_widget_destroy(drawing_area);
@@ -215,7 +193,7 @@ void game_over(GtkWidget* drawing_area) {
     }
     g_list_free(children);
 
-    // Создаем метку "YOU'VE LOST"
+    // Создаем метку "YOU'VE LOST!"
     GtkWidget *label = gtk_label_new("YOU'VE LOST!");
 
     // Применяем стиль для текста
@@ -232,22 +210,23 @@ void game_over(GtkWidget* drawing_area) {
 
     gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
 
-    // Создаем кнопку для перезапуска игры
-    GtkWidget *button = gtk_button_new_with_label("Restart Game");
-    gtk_widget_set_size_request(button, 100, 50);
-    gtk_widget_set_halign(button, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
+    gtk_widget_show_all(window);
 
-    gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
-
-    // Получаем объект приложения
+    // Получаем указатель на приложение
     GtkApplication *app = static_cast<GtkApplication*>(g_object_get_data(G_OBJECT(window), "app"));
 
-    // Устанавливаем связь для перезапуска игры
-    g_signal_connect(button, "clicked", G_CALLBACK(restart_game), app);
+    // Функция завершения приложения с задержкой
+    auto delayed_quit = [](gpointer app_ptr) -> gboolean {
+        g_application_quit(G_APPLICATION(app_ptr));
+        return FALSE; // Таймер должен сработать только один раз
+    };
 
-    gtk_widget_show_all(window);
+    // Устанавливаем таймер на 1 секунду
+    g_timeout_add(1000, delayed_quit, app);
+    g_source_remove(update_snake_timer_id);
 }
+
+
 
 
 // Основная функция активации приложения
@@ -315,23 +294,10 @@ void game_won(GtkWidget* drawing_area) {
 
     gtk_box_pack_start(GTK_BOX(box), label, TRUE, TRUE, 0);
 
-    // Создаем кнопку для перезапуска игры
-    GtkWidget *button = gtk_button_new_with_label("Restart Game");
-    gtk_widget_set_size_request(button, 100, 50);
-    gtk_widget_set_halign(button, GTK_ALIGN_CENTER);
-    gtk_widget_set_valign(button, GTK_ALIGN_CENTER);
-
-    gtk_box_pack_start(GTK_BOX(box), button, TRUE, TRUE, 0);
-
-    // Получаем объект приложения
-    GtkApplication *app = static_cast<GtkApplication*>(g_object_get_data(G_OBJECT(window), "app"));
-
-    // Устанавливаем связь для перезапуска игры
-    g_signal_connect(button, "clicked", G_CALLBACK(restart_game), app);
-
     gtk_widget_show_all(window);
 }
 }
+
 
 
 // Главная функция
@@ -347,3 +313,4 @@ int main(int argc, char **argv) {
 
     return status;
 }
+

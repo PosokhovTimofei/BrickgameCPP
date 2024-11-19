@@ -14,6 +14,8 @@ extern int accelerated_speed; // Ускоренная скорость при н
 extern bool is_accelerated; // Флаг ускорения
 extern guint update_snake_timer_id;  // ID таймера для последующего перезапуска
 extern int high_score;
+extern bool is_game_active; // Флаг состояния игры
+
 
 extern guint update_snake_timer_id;
 
