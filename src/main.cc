@@ -223,7 +223,7 @@ void game_over(GtkWidget* drawing_area) {
 
     // Устанавливаем таймер на 1 секунду
     g_timeout_add(1000, delayed_quit, app);
-    g_source_remove(update_snake_timer_id);
+    update_snake_timer_id = 0;
 }
 
 
