@@ -73,17 +73,9 @@ gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data)
 
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     Snake* snake = static_cast<Snake*>(data);
-    if (!snake) {
-        g_print("Error: Snake data not found!\n");
-        return FALSE;
-    }
 
     Point* food = static_cast<Point*>(g_object_get_data(G_OBJECT(widget), "food"));
-    if (!food) {
-        g_print("Error: Food data not found!\n");
-        return FALSE;
-    }
-
+    
     GtkAllocation allocation;
     gtk_widget_get_allocation(widget, &allocation);
     int width = allocation.width;
