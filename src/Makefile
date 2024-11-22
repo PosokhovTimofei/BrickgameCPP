@@ -3,8 +3,10 @@ APP_NAME = myapp
 CONSOLE_APP_NAME = console_snake
 
 # Компилятор и флаги
-CXX = g++ 
-CXXFLAGS = -std=c++17 -Wall -pthread `pkg-config --cflags gtk+-3.0` -lncurses
+CXX = g++
+CXXFLAGS = -std=c++17 -Wall -pthread `pkg-config --cflags gtk+-3.0`
+LDFLAGS_CONSOLE = -lncurses
+LDFLAGS_GUI = `pkg-config --libs gtk+-3.0`
 
 # Директории с исходниками
 SRC_DIR = .
@@ -28,12 +30,12 @@ console: $(BIN_DIR)/$(CONSOLE_APP_NAME) run_console
 # Сборка консольного приложения
 $(BIN_DIR)/$(CONSOLE_APP_NAME): $(CONSOLE_OBJS)
 	@mkdir -p $(BIN_DIR)
-	$(CXX) $(CONSOLE_OBJS) -o $@ -lncurses
+	$(CXX) $(CONSOLE_OBJS) -o $@ $(LDFLAGS_CONSOLE)
 
 # Сборка GUI приложения
 $(BIN_DIR)/$(APP_NAME): $(OBJS)
 	@mkdir -p $(BIN_DIR)
-	$(CXX) $(OBJS) -o $@ `pkg-config --libs gtk+-3.0`
+	$(CXX) $(OBJS) -o $@ $(LDFLAGS_GUI)
 
 # Компиляция объектов
 $(BUILD_DIR)/%.o: %.cc

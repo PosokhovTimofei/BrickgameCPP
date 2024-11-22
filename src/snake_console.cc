@@ -2,16 +2,129 @@
 #include <thread>
 #include <chrono>
 #include <vector>
+#include <cstdlib>
+#include <ctime>
 #include <algorithm>
-#include "brick_game/snake/snake_game.h"
-#include "gui/desktop/gui_interface.h"
 
 namespace s21 {
+
+// Определения вспомогательных структур и перечислений
+struct Point {
+    int x, y;
+};
+
+enum Direction { UP, DOWN, LEFT, RIGHT };
+
+// Класс змейки
+class Snake {
+public:
+    Snake(int gridWidth, int gridHeight)
+        : gridWidth(gridWidth), gridHeight(gridHeight), direction(RIGHT) {
+        int initialLength = 4;
+        int startX = gridWidth / 2;
+        int startY = gridHeight / 2;
+
+        // Инициализация змейки
+        for (int i = 0; i < initialLength; ++i) {
+            body.push_back(Point{startX - i, startY});
+        }
+    }
+
+    void move() {
+        Point newHead = body[0];
+
+        switch (direction) {
+            case UP:
+                newHead.y -= 1;
+                break;
+            case DOWN:
+                newHead.y += 1;
+                break;
+            case LEFT:
+                newHead.x -= 1;
+                break;
+            case RIGHT:
+                newHead.x += 1;
+                break;
+        }
+
+        // Перемещаем змейку
+        body.insert(body.begin(), newHead); // Добавляем новую голову
+        body.pop_back();                   // Удаляем хвост
+    }
+
+    void setDirection(Direction newDirection) {
+        // Не позволяем змейке разворачиваться на 180 градусов
+        if ((direction == UP && newDirection != DOWN) ||
+            (direction == DOWN && newDirection != UP) ||
+            (direction == LEFT && newDirection != RIGHT) ||
+            (direction == RIGHT && newDirection != LEFT)) {
+            direction = newDirection;
+        }
+    }
+
+    void grow() {
+        // Добавляем к змейке новый сегмент, копируя хвост
+        body.push_back(body.back());
+    }
+
+    bool checkCollision() const {
+        const Point& head = body[0];
+
+        // Проверка на столкновение с границами
+        if (head.x < 0 || head.x >= gridWidth || head.y < 0 || head.y >= gridHeight) {
+            return true;
+        }
+
+        // Проверка на столкновение с телом
+        for (size_t i = 1; i < body.size(); ++i) {
+            if (head.x == body[i].x && head.y == body[i].y) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    bool checkFoodCollision(const Point& food) const {
+        // Проверяем, совпадает ли положение головы змейки с едой
+        return body[0].x == food.x && body[0].y == food.y;
+    }
+
+    const std::vector<Point>& getBody() const { return body; }
+    int getLength() const { return body.size(); }
+    int getGridWidth() const { return gridWidth; }
+    int getGridHeight() const { return gridHeight; }
+
+private:
+    std::vector<Point> body;
+    int gridWidth, gridHeight;
+    Direction direction;
+};
+
+// Генерация случайного положения еды
+Point generateRandomFoodd(int gridWidth, int gridHeight, const Snake& snake) {
+    Point food;
+    bool isOnSnake;
+
+    do {
+        food.x = rand() % gridWidth;
+        food.y = rand() % gridHeight;
+
+        // Проверяем, чтобы еда не оказалась на змейке
+        isOnSnake = std::any_of(snake.getBody().begin(), snake.getBody().end(),
+                                [&food](const Point& segment) {
+                                    return segment.x == food.x && segment.y == food.y;
+                                });
+    } while (isOnSnake);
+
+    return food;
+}
 
 // Глобальная переменная для состояния игры
 bool is_game_active = true;
 
-// Отрисовка игрового поля и состояния змейки
+// Функция отрисовки игрового поля
 void draw(const Snake& snake, const Point& food) {
     clear(); // Очищаем экран для обновления
 
@@ -20,25 +133,21 @@ void draw(const Snake& snake, const Point& food) {
 
     // Рисуем рамку
     for (int x = 0; x < width + 2; ++x) {
-        mvprintw(0, x, "#");             // Верхняя граница
-        mvprintw(height + 1, x, "#");    // Нижняя граница
+        mvprintw(0, x * 2, "#");             // Верхняя граница
+        mvprintw((height + 1), x * 2, "#");  // Нижняя граница
     }
     for (int y = 1; y <= height; ++y) {
-        mvprintw(y, 0, "#");             // Левая граница
-        mvprintw(y, width + 1, "#");     // Правая граница
+        mvprintw(y, 0, "#");                 // Левая граница
+        mvprintw(y, (width + 1) * 2, "#");   // Правая граница
     }
 
-    // Рисуем еду
-    // Отрисовка еды (с учетом рамки)
+    // Рисуем еду (с учётом рамки)
     mvprintw(food.y + 1, food.x * 2 + 1, "@");
-
 
     // Рисуем тело змейки
     for (size_t i = 0; i < snake.getBody().size(); ++i) {
         const Point& segment = snake.getBody()[i];
-
-        // Отображаем каждый сегмент змейки как []
-        mvprintw(segment.y + 1, segment.x * 2 + 1, "[]"); // x * 2 для выравнивания с учетом ширины символа
+        mvprintw(segment.y + 1, segment.x * 2 + 1, "[]");  // x * 2 для правильного отображения
     }
 
     // Вывод информации о счете
@@ -46,14 +155,15 @@ void draw(const Snake& snake, const Point& food) {
     refresh(); // Обновляем экран
 }
 
-void gameLoop() {
-    int current_speed = 200;  // Устанавливаем скорость змейки
 
-    int gridWidth = 40;
-    int gridHeight = 15;
+// Главный игровой цикл
+void gameLoop() {
+    int current_speed = 200;  // Скорость змейки (мс)
+    int gridWidth = 20;       // Ширина игрового поля
+    int gridHeight = 25;      // Высота игрового поля
 
     Snake snake(gridWidth, gridHeight);
-    Point food = generateRandomFood(gridWidth, gridHeight, snake);
+    Point food = generateRandomFoodd(gridWidth, gridHeight, snake);
 
     // Инициализация ncurses
     initscr();
@@ -86,7 +196,7 @@ void gameLoop() {
         snake.move();
 
         if (snake.checkCollision()) {
-            mvprintw(gridHeight -8, 6, "Game Over! Press 'q' to exit.");
+            mvprintw(gridHeight + 3, 0, "Game Over! Press 'q' to exit.");
             refresh();
             while (getch() != 'q') {}
             break;
@@ -94,7 +204,7 @@ void gameLoop() {
 
         if (snake.checkFoodCollision(food)) {
             snake.grow();
-            food = generateRandomFood(gridWidth, gridHeight, snake);
+            food = generateRandomFoodd(gridWidth, gridHeight, snake);
         }
 
         draw(snake, food);
@@ -106,7 +216,7 @@ void gameLoop() {
 
 } // namespace s21
 
-// Точка входа для консольной версии
+// Точка входа
 int main() {
     std::srand(std::time(nullptr)); // Инициализация генератора случайных чисел
     s21::gameLoop();
