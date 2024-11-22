@@ -5,6 +5,10 @@
 #include <cstdlib>
 #include <ctime>
 #include <algorithm>
+#include <fstream>
+#include <iostream>
+#include <string>  // Для работы с объектом std::string
+
 
 namespace s21 {
 
@@ -86,6 +90,9 @@ public:
         return false;
     }
 
+    
+
+
     bool checkFoodCollision(const Point& food) const {
         // Проверяем, совпадает ли положение головы змейки с едой
         return body[0].x == food.x && body[0].y == food.y;
@@ -101,6 +108,26 @@ private:
     int gridWidth, gridHeight;
     Direction direction;
 };
+
+// Функция для чтения рекорда из файла
+    int readHighScore(const std::string& filename) {
+    std::ifstream file(filename);
+    int highScore = 0;
+    if (file.is_open()) {
+        file >> highScore;
+        file.close();
+    }
+    return highScore;
+}
+
+// Функция для записи рекорда в файл
+    void writeHighScore(const std::string& filename, int score) {
+    std::ofstream file(filename);
+    if (file.is_open()) {
+        file << score;
+        file.close();
+    }
+}
 
 // Генерация случайного положения еды
 Point generateRandomFoodd(int gridWidth, int gridHeight, const Snake& snake) {
@@ -125,7 +152,7 @@ Point generateRandomFoodd(int gridWidth, int gridHeight, const Snake& snake) {
 bool is_game_active = true;
 
 // Функция отрисовки игрового поля
-void draw(const Snake& snake, const Point& food) {
+void draw(const Snake& snake, const Point& food, int highScore) {
     clear(); // Очищаем экран для обновления
 
     int width = snake.getGridWidth();
@@ -150,14 +177,21 @@ void draw(const Snake& snake, const Point& food) {
         mvprintw(segment.y + 1, segment.x * 2 + 1, "[]");  // x * 2 для правильного отображения
     }
 
-    // Вывод информации о счете
-    mvprintw(height + 3, 0, "Score: %d", snake.getLength());
+    // Вывод текущего и наибольшего счёта
+    mvprintw(0, 45, "Score: %d", snake.getLength());
+    mvprintw(1, 45, "High Score: %d", highScore);
+
     refresh(); // Обновляем экран
 }
 
 
+
+
 // Главный игровой цикл
 void gameLoop() {
+    const std::string highScoreFile = "champion.txt";
+    int highScore = readHighScore(highScoreFile); // Читаем рекорд из файла
+
     int current_speed = 200;  // Скорость змейки (мс)
     int gridWidth = 20;       // Ширина игрового поля
     int gridHeight = 25;      // Высота игрового поля
@@ -207,12 +241,21 @@ void gameLoop() {
             food = generateRandomFoodd(gridWidth, gridHeight, snake);
         }
 
-        draw(snake, food);
+        // Обновляем рекорд, если текущий счёт больше
+        if (snake.getLength() > highScore) {
+            highScore = snake.getLength();
+            writeHighScore(highScoreFile, highScore); // Сохраняем рекорд в файл
+        }
+
+        draw(snake, food, highScore); // Передаём рекорд в функцию отрисовки
         std::this_thread::sleep_for(std::chrono::milliseconds(current_speed));
     }
 
     endwin();
 }
+
+
+
 
 } // namespace s21
 
