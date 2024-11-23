@@ -12,6 +12,11 @@
 
 namespace s21 {
 
+bool is_accelerated = false;  // Флаг ускорения
+int normal_speed = 200;       // Обычная скорость (мс)
+int accelerated_speed = 100;  // Ускоренная скорость (мс)
+int current_speed = normal_speed; // Текущая скорость
+
 // Определения вспомогательных структур и перечислений
 struct Point {
     int x, y;
@@ -91,8 +96,6 @@ public:
     }
 
     
-
-
     bool checkFoodCollision(const Point& food) const {
         // Проверяем, совпадает ли положение головы змейки с едой
         return body[0].x == food.x && body[0].y == food.y;
@@ -192,7 +195,6 @@ void gameLoop() {
     const std::string highScoreFile = "champion.txt";
     int highScore = readHighScore(highScoreFile); // Читаем рекорд из файла
 
-    int current_speed = 200;  // Скорость змейки (мс)
     int gridWidth = 20;       // Ширина игрового поля
     int gridHeight = 25;      // Высота игрового поля
 
@@ -208,54 +210,70 @@ void gameLoop() {
     nodelay(stdscr, TRUE);
 
     while (is_game_active) {
-        int ch = getch();
-        switch (ch) {
-            case KEY_UP:
-                snake.setDirection(UP);
-                break;
-            case KEY_DOWN:
-                snake.setDirection(DOWN);
-                break;
-            case KEY_LEFT:
-                snake.setDirection(LEFT);
-                break;
-            case KEY_RIGHT:
-                snake.setDirection(RIGHT);
-                break;
-            case 'q':
-                is_game_active = false;
-                break;
-        }
+    int ch = getch();
 
-        snake.move();
-
-        if (snake.checkCollision()) {
-            mvprintw(gridHeight + 3, 0, "Game Over! Press 'q' to exit.");
-            refresh();
-            while (getch() != 'q') {}
+    // Обработка нажатий клавиш
+    switch (ch) {
+        case KEY_UP:
+            snake.setDirection(UP);
             break;
-        }
-
-        if (snake.checkFoodCollision(food)) {
-            snake.grow();
-            food = generateRandomFoodd(gridWidth, gridHeight, snake);
-        }
-
-        // Обновляем рекорд, если текущий счёт больше
-        if (snake.getLength() > highScore) {
-            highScore = snake.getLength();
-            writeHighScore(highScoreFile, highScore); // Сохраняем рекорд в файл
-        }
-
-        draw(snake, food, highScore); // Передаём рекорд в функцию отрисовки
-        std::this_thread::sleep_for(std::chrono::milliseconds(current_speed));
+        case KEY_DOWN:
+            snake.setDirection(DOWN);
+            break;
+        case KEY_LEFT:
+            snake.setDirection(LEFT);
+            break;
+        case KEY_RIGHT:
+            snake.setDirection(RIGHT);
+            break;
+        case 'w': // Включение ускорения
+            is_accelerated = true;
+            current_speed = accelerated_speed;
+            break;
+        case 'q': // Выход из игры
+            is_game_active = false;
+            break;
     }
 
-    endwin();
+    // Если ни одна клавиша не нажата, снимаем ускорение
+    if (ch == ERR && is_accelerated) { // ERR означает отсутствие ввода в `nodelay` режиме
+        is_accelerated = false;
+        current_speed = normal_speed;
+    }
+
+    // Перемещение змейки
+    snake.move();
+
+    // Проверка столкновений
+    if (snake.checkCollision()) {
+        mvprintw(gridHeight + 3, 0, "Game Over! Press 'q' to exit.");
+        refresh();
+        while (getch() != 'q') {}
+        break;
+    }
+
+    // Проверка на съедание еды
+    if (snake.checkFoodCollision(food)) {
+        snake.grow();
+        food = generateRandomFoodd(gridWidth, gridHeight, snake);
+    }
+
+    // Обновляем рекорд, если текущий счёт больше
+    if (snake.getLength() > highScore) {
+        highScore = snake.getLength();
+        writeHighScore(highScoreFile, highScore); // Сохраняем рекорд в файл
+    }
+
+    // Отрисовка игры
+    draw(snake, food, highScore);
+
+    // Управление скоростью
+    std::this_thread::sleep_for(std::chrono::milliseconds(current_speed));
 }
 
 
-
+    endwin();
+}
 
 } // namespace s21
 

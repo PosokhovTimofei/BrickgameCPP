@@ -17,11 +17,6 @@ gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
     GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
     Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(drawing_area), "snake"));
 
-    if (!snake) {
-        g_print("Error: Snake data not found!\n");
-        return FALSE;
-    }
-
     switch (event->keyval) {
         case GDK_KEY_Up:
             snake->setDirection(UP);
@@ -56,8 +51,6 @@ void restart_timer(GtkWidget *widget) {
         }
     }
 }
-
-
 
 gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
     GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
