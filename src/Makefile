@@ -1,65 +1,95 @@
-# Название приложения
+# Названия приложений
 APP_NAME = myapp
 CONSOLE_APP_NAME = console_snake
+TETRIS_APP_NAME = tetris_game
+MENU_APP_NAME = game_menu
 
-# Компилятор и флаги
+# Компиляторы и флаги
 CXX = g++
+CC = gcc
 CXXFLAGS = -std=c++17 -Wall -pthread `pkg-config --cflags gtk+-3.0`
+CFLAGS = -Wall -Wextra -fprofile-arcs -ftest-coverage -I.
 LDFLAGS_CONSOLE = -lncurses
 LDFLAGS_GUI = `pkg-config --libs gtk+-3.0`
+TETRIS_LDFLAGS = -lncurses -lcmocka
 
-# Директории с исходниками
+# Директории
 SRC_DIR = .
 BUILD_DIR = build
 BIN_DIR = $(HOME)/bin
+OBJ_DIR = obj
 
 # Исходники
 SRCS = main.cc brick_game/snake/snake_game.cc gui/desktop/gui_interface.cc
 CONSOLE_SRCS = snake_console.cc brick_game/snake/snake_game.cc
+TETRIS_SRCS = gui/cli/spare.c brick_game/tetris/tetris_logic.c
+MENU_SRCS = main1.cc
+
+# Объектные файлы
 OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SRCS))
 CONSOLE_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(CONSOLE_SRCS))
+TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
+MENU_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(MENU_SRCS))
 
 # Цели
-.PHONY: all console run_console install uninstall clean check_path
+.PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean check_path
 
-all: $(BIN_DIR)/$(APP_NAME) run
+# Сборка всех целей
+all: $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
 
-# Цель для консольной версии змейки
-console: $(BIN_DIR)/$(CONSOLE_APP_NAME) run_console
-
-# Сборка консольного приложения
-$(BIN_DIR)/$(CONSOLE_APP_NAME): $(CONSOLE_OBJS)
-	@mkdir -p $(BIN_DIR)
-	$(CXX) $(CONSOLE_OBJS) -o $@ $(LDFLAGS_CONSOLE)
-
-# Сборка GUI приложения
+# Сборка GUI приложения змейки
 $(BIN_DIR)/$(APP_NAME): $(OBJS)
 	@mkdir -p $(BIN_DIR)
 	$(CXX) $(OBJS) -o $@ $(LDFLAGS_GUI)
 
+# Сборка консольной змейки
+$(BIN_DIR)/$(CONSOLE_APP_NAME): $(CONSOLE_OBJS)
+	@mkdir -p $(BIN_DIR)
+	$(CXX) $(CONSOLE_OBJS) -o $@ $(LDFLAGS_CONSOLE)
+
+# Сборка игры "Тетрис"
+$(BIN_DIR)/$(TETRIS_APP_NAME): $(TETRIS_OBJS)
+	@mkdir -p $(BIN_DIR)
+	$(CC) $(CFLAGS) -o $@ $(TETRIS_OBJS) $(TETRIS_LDFLAGS)
+
+# Сборка меню игр
+$(BIN_DIR)/$(MENU_APP_NAME): $(MENU_OBJS)
+	@mkdir -p $(BIN_DIR)
+	$(CXX) $(MENU_OBJS) -o $@ $(LDFLAGS_CONSOLE)
+
 # Компиляция объектов
 $(BUILD_DIR)/%.o: %.cc
-	@mkdir -p $$(dirname $@) # Создаем директорию для выходного файла
+	@mkdir -p $$(dirname $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-# Запуск GUI приложения
-run: $(BIN_DIR)/$(APP_NAME)
-	@echo "Running $(APP_NAME)..."
-	@$(BIN_DIR)/$(APP_NAME) & # Запускаем приложение в фоновом режиме
+$(BUILD_DIR)/%.o: %.c
+	@mkdir -p $$(dirname $@)
+	$(CC) $(CFLAGS) -c $< -o $@
 
-# Запуск консольной игры после сборки
+# Запуск GUI приложения змейки
+run: $(BIN_DIR)/$(APP_NAME)
+	@echo "Running GUI Snake..."
+	@$(BIN_DIR)/$(APP_NAME) &
+
+# Запуск консольной змейки
 run_console: $(BIN_DIR)/$(CONSOLE_APP_NAME)
-	@echo "Running $(CONSOLE_APP_NAME)..."
-	@$(BIN_DIR)/$(CONSOLE_APP_NAME) # Запускаем консольную версию игры
+	@echo "Running Console Snake..."
+	@$(BIN_DIR)/$(CONSOLE_APP_NAME)
+
+# Запуск игры "Тетрис"
+run_tetris: $(BIN_DIR)/$(TETRIS_APP_NAME)
+	@echo "Running Tetris..."
+	@$(BIN_DIR)/$(TETRIS_APP_NAME)
+
+# Запуск меню игр
+run_menu: $(BIN_DIR)/$(MENU_APP_NAME)
+	@echo "Running Game Menu..."
+	@$(BIN_DIR)/$(MENU_APP_NAME)
 
 # Установка
 install: all check_path
 	@echo "Installing to $(BIN_DIR)..."
-	@if [ ! -f $(BIN_DIR)/$(APP_NAME) ]; then \
-		cp $(BIN_DIR)/$(APP_NAME) $(BIN_DIR); \
-	else \
-		echo "Application already installed, skipping copy."; \
-	fi
+	@cp $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
 	@echo "Installed to $(BIN_DIR)"
 
 check_path:
@@ -71,12 +101,12 @@ check_path:
 
 # Удаление
 uninstall:
-	@echo "Uninstalling $(APP_NAME) and $(CONSOLE_APP_NAME)..."
-	@rm -f $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME)
-	@echo "Uninstalled $(APP_NAME) and $(CONSOLE_APP_NAME)"
+	@echo "Uninstalling applications..."
+	@rm -f $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
+	@echo "Applications uninstalled."
 
 # Очистка
 clean:
 	@echo "Cleaning up..."
-	@rm -rf $(BUILD_DIR) $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME)
+	@rm -rf $(BUILD_DIR) $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
 	@find . -name '*.o' -type f -delete

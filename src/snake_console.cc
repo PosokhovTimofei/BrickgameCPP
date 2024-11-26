@@ -212,7 +212,7 @@ void gameLoop() {
     while (is_game_active) {
     int ch = getch();
 
-    // Обработка нажатий клавиш
+    // Обработка нажатий клавиш для управления направлением
     switch (ch) {
         case KEY_UP:
             snake.setDirection(UP);
@@ -228,18 +228,19 @@ void gameLoop() {
             break;
         case 'w': // Включение ускорения
             is_accelerated = true;
-            current_speed = accelerated_speed;
             break;
         case 'q': // Выход из игры
             is_game_active = false;
             break;
     }
 
-    // Если ни одна клавиша не нажата, снимаем ускорение
-    if (ch == ERR && is_accelerated) { // ERR означает отсутствие ввода в `nodelay` режиме
+    // Сброс ускорения, если клавиша не нажата
+    if (ch == ERR) {
         is_accelerated = false;
-        current_speed = normal_speed;
     }
+
+    // Установка текущей скорости
+    current_speed = is_accelerated ? accelerated_speed : normal_speed;
 
     // Перемещение змейки
     snake.move();
@@ -270,7 +271,6 @@ void gameLoop() {
     // Управление скоростью
     std::this_thread::sleep_for(std::chrono::milliseconds(current_speed));
 }
-
 
     endwin();
 }
