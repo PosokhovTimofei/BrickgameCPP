@@ -161,13 +161,22 @@ void draw(const Snake& snake, const Point& food, int highScore) {
     mvprintw(food.y + 1, food.x * 2 + 1, "@");
     attroff(COLOR_PAIR(2));
 
-    // Рисуем тело змейки
-    attron(COLOR_PAIR(1));
+     // Рисуем тело змейки
     for (size_t i = 0; i < snake.getBody().size(); ++i) {
         const Point& segment = snake.getBody()[i];
-        mvprintw(segment.y + 1, segment.x * 2 + 1, "[]");
+
+        if (i == 0) {
+            // Голову рисуем желтым цветом
+            attron(COLOR_PAIR(4));
+            mvprintw(segment.y + 1, segment.x * 2 + 1, "[]");
+            attroff(COLOR_PAIR(4));
+        } else {
+            // Остальные части тела рисуем зеленым цветом
+            attron(COLOR_PAIR(1));
+            mvprintw(segment.y + 1, segment.x * 2 + 1, "[]");
+            attroff(COLOR_PAIR(1));
+        }
     }
-    attroff(COLOR_PAIR(1));
 
     // Вывод счёта
     attron(COLOR_PAIR(4));
