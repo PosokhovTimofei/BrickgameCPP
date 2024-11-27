@@ -96,9 +96,6 @@ void start_game(GtkWidget *button, gpointer data) {
     // Создаем новую змейку
     Snake* snake = new Snake(20, 20);
 
-    // Привязываем новую змейку к кнопке для доступа при перезапуске игры
-    g_object_set_data(G_OBJECT(button), "snake", snake);
-
     GtkWidget *window = gtk_widget_get_toplevel(button);
     GtkWidget *box = gtk_widget_get_parent(button);
 
@@ -112,7 +109,7 @@ void start_game(GtkWidget *button, gpointer data) {
     // Создаем метку для отображения счета
     GtkWidget *score_label = gtk_label_new(NULL);
     gchar *score_markup = g_markup_printf_escaped(
-        "<span font='20' color='red'>Score: 0</span>");
+        "<span font='20' color='red'>Score: 4</span>");
     gtk_label_set_markup(GTK_LABEL(score_label), score_markup);
     g_free(score_markup);
     g_object_set_data(G_OBJECT(box), "score_label", score_label);

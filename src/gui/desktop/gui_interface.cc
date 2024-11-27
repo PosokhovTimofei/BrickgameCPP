@@ -185,7 +185,7 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake) {
 }
 
 void load_high_score() {
-    std::ifstream infile("highscore.txt");
+    std::ifstream infile("champion_snake.txt");
     if (infile.is_open()) {
         infile >> high_score;
         infile.close();
@@ -194,7 +194,7 @@ void load_high_score() {
 
 // Функция для сохранения рекорда в файл
 void save_high_score(int score) {
-    std::ofstream outfile("highscore.txt");
+    std::ofstream outfile("champion_snake.txt");
     if (outfile.is_open()) {
         outfile << score;
         outfile.close();

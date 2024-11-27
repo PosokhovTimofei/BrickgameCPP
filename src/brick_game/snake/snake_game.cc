@@ -13,7 +13,7 @@ int Snake::getLength() const {
 Snake::Snake(int gridWidth, int gridHeight)
     : gridWidth(gridWidth), gridHeight(gridHeight), direction(Direction::RIGHT), isAlive(true) {
     
-    int initialLength = 4;
+    int initialLength = 5;
     int startX = gridWidth / 2;
     int startY = gridHeight / 2;
 

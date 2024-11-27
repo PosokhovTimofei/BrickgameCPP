@@ -82,7 +82,6 @@ run_tetris: $(BIN_DIR)/$(TETRIS_APP_NAME)
 	@$(BIN_DIR)/$(TETRIS_APP_NAME)
 
 # Запуск меню игр
-# Запуск меню игр
 run_menu: $(BIN_DIR)/$(MENU_APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME)
 	@echo "Running Game Menu..."
 	@$(BIN_DIR)/$(MENU_APP_NAME)
