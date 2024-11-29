@@ -11,74 +11,79 @@
 
 namespace s21 {
 
-bool is_accelerated = false;  // Флаг ускорения
-int normal_speed = 200;       // Обычная скорость (мс)
-int accelerated_speed = 100;  // Ускоренная скорость (мс)
-int current_speed = normal_speed; // Текущая скорость
+// Флаги и переменные для игры
+bool is_boost_enabled = false;  // Флаг ускорения
+int base_speed = 200;           // Обычная скорость (мс)
+int boost_speed = 100;          // Ускоренная скорость (мс)
+int active_speed = base_speed;  // Текущая скорость
+bool is_playing = true;         // Флаг активности игры
 
-struct Point {
+// Структура для координат
+struct Coordinate {
     int x, y;
 };
 
-enum Direction { UP, DOWN, LEFT, RIGHT };
+// Перечисление для направления движения
+enum MovementDirection { UPWARD, DOWNWARD, LEFTWARD, RIGHTWARD };
 
-class Snake {
+// Класс для змейки (создаём Creature вместо Snake)
+class Creature {
 public:
-    Snake(int gridWidth, int gridHeight)
-        : gridWidth(gridWidth), gridHeight(gridHeight), direction(RIGHT) {
+    Creature(int arenaWidth, int arenaHeight)
+        : arenaWidth(arenaWidth), arenaHeight(arenaHeight), movementDirection(RIGHTWARD) {
         int initialLength = 4;
-        int startX = gridWidth / 2;
-        int startY = gridHeight / 2;
+        int startX = arenaWidth / 2;
+        int startY = arenaHeight / 2;
 
         for (int i = 0; i < initialLength; ++i) {
-            body.push_back(Point{startX - i, startY});
+            segments.push_back(Coordinate{startX - i, startY});
         }
     }
 
-    void move() {
-        Point newHead = body[0];
+    void advance() {
+        Coordinate newHead = segments[0];
 
-        switch (direction) {
-            case UP:
+        switch (movementDirection) {
+            case UPWARD:
                 newHead.y -= 1;
                 break;
-            case DOWN:
+            case DOWNWARD:
                 newHead.y += 1;
                 break;
-            case LEFT:
+            case LEFTWARD:
                 newHead.x -= 1;
                 break;
-            case RIGHT:
+            case RIGHTWARD:
                 newHead.x += 1;
                 break;
         }
 
-        body.insert(body.begin(), newHead);
-        body.pop_back();
+        segments.insert(segments.begin(), newHead);
+        segments.pop_back();
     }
 
-    void setDirection(Direction newDirection) {
-        if ((direction == UP && newDirection != DOWN) ||
-            (direction == DOWN && newDirection != UP) ||
-            (direction == LEFT && newDirection != RIGHT) ||
-            (direction == RIGHT && newDirection != LEFT)) {
-            direction = newDirection;
+    void updateDirection(MovementDirection newDirection) {
+        if ((movementDirection == UPWARD && newDirection != DOWNWARD) ||
+            (movementDirection == DOWNWARD && newDirection != UPWARD) ||
+            (movementDirection == LEFTWARD && newDirection != RIGHTWARD) ||
+            (movementDirection == RIGHTWARD && newDirection != LEFTWARD)) {
+            movementDirection = newDirection;
         }
     }
 
-    void grow() {
-        body.push_back(body.back());
+    void extendBody() {
+        segments.push_back(segments.back());
     }
 
-    bool checkCollision() const {
-        const Point& head = body[0];
+    bool detectCollision() const {
+        const Coordinate& head = segments[0];
 
-        if (head.x < 0 || head.x >= gridWidth || head.y < 0 || head.y >= gridHeight) {
+        if (head.x < 0 || head.x >= arenaWidth || head.y < 0 || head.y >= arenaHeight) {
             return true;
         }
 
-        for (size_t i = 1; i < body.size(); ++i) {
-            if (head.x == body[i].x && head.y == body[i].y) {
+        for (size_t i = 1; i < segments.size(); ++i) {
+            if (head.x == segments[i].x && head.y == segments[i].y) {
                 return true;
             }
         }
@@ -86,63 +91,64 @@ public:
         return false;
     }
 
-    bool checkFoodCollision(const Point& food) const {
-        return body[0].x == food.x && body[0].y == food.y;
+    bool detectFoodConsumption(const Coordinate& foodPosition) const {
+        return segments[0].x == foodPosition.x && segments[0].y == foodPosition.y;
     }
 
-    const std::vector<Point>& getBody() const { return body; }
-    int getLength() const { return body.size(); }
-    int getGridWidth() const { return gridWidth; }
-    int getGridHeight() const { return gridHeight; }
+    const std::vector<Coordinate>& getSegments() const { return segments; }
+    int getSize() const { return segments.size(); }
+    int getArenaWidth() const { return arenaWidth; }
+    int getArenaHeight() const { return arenaHeight; }
 
 private:
-    std::vector<Point> body;
-    int gridWidth, gridHeight;
-    Direction direction;
+    std::vector<Coordinate> segments;
+    int arenaWidth, arenaHeight;
+    MovementDirection movementDirection;
 };
 
-int readHighScore(const std::string& filename) {
-    std::ifstream file(filename);
-    int highScore = 0;
+// Работа с рекордами
+int loadTopScore(const std::string& filePath) {
+    std::ifstream file(filePath);
+    int topScore = 0;
     if (file.is_open()) {
-        file >> highScore;
+        file >> topScore;
         file.close();
     }
-    return highScore;
+    return topScore;
 }
 
-void writeHighScore(const std::string& filename, int score) {
-    std::ofstream file(filename);
+void saveTopScore(const std::string& filePath, int score) {
+    std::ofstream file(filePath);
     if (file.is_open()) {
         file << score;
         file.close();
     }
 }
 
-Point generateRandomFoodd(int gridWidth, int gridHeight, const Snake& snake) {
-    Point food;
-    bool isOnSnake;
+// Генерация еды
+Coordinate generateFood(int arenaWidth, int arenaHeight, const Creature& creature) {
+    Coordinate food;
+    bool isOnCreature;
 
     do {
-        food.x = rand() % gridWidth;
-        food.y = rand() % gridHeight;
+        food.x = rand() % arenaWidth;
+        food.y = rand() % arenaHeight;
 
-        isOnSnake = std::any_of(snake.getBody().begin(), snake.getBody().end(),
-                                [&food](const Point& segment) {
-                                    return segment.x == food.x && segment.y == food.y;
-                                });
-    } while (isOnSnake);
+        isOnCreature = std::any_of(creature.getSegments().begin(), creature.getSegments().end(),
+                                   [&food](const Coordinate& segment) {
+                                       return segment.x == food.x && segment.y == food.y;
+                                   });
+    } while (isOnCreature);
 
     return food;
 }
 
-bool is_game_active = true;
-
-void draw(const Snake& snake, const Point& food, int highScore) {
+// Отрисовка игры
+void renderGame(const Creature& creature, const Coordinate& foodPosition, int topScore) {
     clear();
 
-    int width = snake.getGridWidth();
-    int height = snake.getGridHeight();
+    int width = creature.getArenaWidth();
+    int height = creature.getArenaHeight();
 
     // Рисуем рамку
     attron(COLOR_PAIR(3));
@@ -158,12 +164,12 @@ void draw(const Snake& snake, const Point& food, int highScore) {
 
     // Рисуем еду
     attron(COLOR_PAIR(2));
-    mvprintw(food.y + 1, food.x * 2 + 1, "@");
+    mvprintw(foodPosition.y + 1, foodPosition.x * 2 + 1, "@");
     attroff(COLOR_PAIR(2));
 
-     // Рисуем тело змейки
-    for (size_t i = 0; i < snake.getBody().size(); ++i) {
-        const Point& segment = snake.getBody()[i];
+    // Рисуем тело существа
+    for (size_t i = 0; i < creature.getSegments().size(); ++i) {
+        const Coordinate& segment = creature.getSegments()[i];
 
         if (i == 0) {
             // Голову рисуем желтым цветом
@@ -180,22 +186,23 @@ void draw(const Snake& snake, const Point& food, int highScore) {
 
     // Вывод счёта
     attron(COLOR_PAIR(4));
-    mvprintw(0, 45, "Score: %d", snake.getLength());
-    mvprintw(1, 45, "High Score: %d", highScore);
+    mvprintw(0, 45, "Score: %d", creature.getSize());
+    mvprintw(1, 45, "Top Score: %d", topScore);
     attroff(COLOR_PAIR(4));
 
     refresh();
 }
 
-void gameLoop() {
-    const std::string highScoreFile = "champion.txt";
-    int highScore = readHighScore(highScoreFile);
+// Основной игровой цикл
+void mainGameCycle() {
+    const std::string topScoreFile = "champion.txt";
+    int topScore = loadTopScore(topScoreFile);
 
-    int gridWidth = 20;
-    int gridHeight = 25;
+    int arenaWidth = 20;
+    int arenaHeight = 25;
 
-    Snake snake(gridWidth, gridHeight);
-    Point food = generateRandomFoodd(gridWidth, gridHeight, snake);
+    Creature creature(arenaWidth, arenaHeight);
+    Coordinate food = generateFood(arenaWidth, arenaHeight, creature);
 
     initscr();
     cbreak();
@@ -208,61 +215,61 @@ void gameLoop() {
     start_color();
     init_pair(1, COLOR_GREEN, COLOR_BLACK);  // Рамка
     init_pair(2, COLOR_RED, COLOR_BLACK);    // Еда
-    init_pair(3, COLOR_CYAN, COLOR_BLACK);   // Змейка
+    init_pair(3, COLOR_CYAN, COLOR_BLACK);   // Существа
     init_pair(4, COLOR_YELLOW, COLOR_BLACK); // Текст
 
-    while (is_game_active) {
+    while (is_playing) {
         int ch = getch();
 
         switch (ch) {
             case KEY_UP:
-                snake.setDirection(UP);
+                creature.updateDirection(UPWARD);
                 break;
             case KEY_DOWN:
-                snake.setDirection(DOWN);
+                creature.updateDirection(DOWNWARD);
                 break;
             case KEY_LEFT:
-                snake.setDirection(LEFT);
+                creature.updateDirection(LEFTWARD);
                 break;
             case KEY_RIGHT:
-                snake.setDirection(RIGHT);
+                creature.updateDirection(RIGHTWARD);
                 break;
             case 'w':
-                is_accelerated = true;
+                is_boost_enabled = true;
                 break;
             case 'q':
-                is_game_active = false;
+                is_playing = false;
                 break;
         }
 
         if (ch == ERR) {
-            is_accelerated = false;
+            is_boost_enabled = false;
         }
 
-        current_speed = is_accelerated ? accelerated_speed : normal_speed;
+        active_speed = is_boost_enabled ? boost_speed : base_speed;
 
-        snake.move();
+        creature.advance();
 
-        if (snake.checkCollision()) {
-            mvprintw(gridHeight + 3, 0, "Game Over! Press 'q' to exit.");
+        if (creature.detectCollision()) {
+            mvprintw(arenaHeight + 3, 0, "Game Over! Press 'q' to exit.");
             refresh();
             while (getch() != 'q') {}
             break;
         }
 
-        if (snake.checkFoodCollision(food)) {
-            snake.grow();
-            food = generateRandomFoodd(gridWidth, gridHeight, snake);
+        if (creature.detectFoodConsumption(food)) {
+            creature.extendBody();
+            food = generateFood(arenaWidth, arenaHeight, creature);
         }
 
-        if (snake.getLength() > highScore) {
-            highScore = snake.getLength();
-            writeHighScore(highScoreFile, highScore);
+        if (creature.getSize() > topScore) {
+            topScore = creature.getSize();
+            saveTopScore(topScoreFile, topScore);
         }
 
-        draw(snake, food, highScore);
+        renderGame(creature, food, topScore);
 
-        std::this_thread::sleep_for(std::chrono::milliseconds(current_speed));
+        std::this_thread::sleep_for(std::chrono::milliseconds(active_speed));
     }
 
     endwin();
@@ -272,6 +279,6 @@ void gameLoop() {
 
 int main() {
     std::srand(std::time(nullptr));
-    s21::gameLoop();
+    s21::mainGameCycle();
     return 0;
 }
