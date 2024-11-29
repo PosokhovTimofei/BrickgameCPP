@@ -1,112 +1,86 @@
-#include <ncurses.h>
-#include <thread>
-#include <chrono>
-#include <vector>
-#include <cstdlib>
-#include <ctime>
+#include "snake_console.h"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <string>
+#include <cstdlib>
 
 namespace s21 {
 
-// Флаги и переменные для игры
-bool is_boost_enabled = false;  // Флаг ускорения
-int base_speed = 200;           // Обычная скорость (мс)
-int boost_speed = 100;          // Ускоренная скорость (мс)
+// Инициализация переменных
+bool is_boost_enabled = false;
+int base_speed = 200;  // Обычная скорость (мс)
+int boost_speed = 100; // Ускоренная скорость (мс)
 int active_speed = base_speed;  // Текущая скорость
-bool is_playing = true;         // Флаг активности игры
+bool is_playing = true; // Флаг активности игры
 
-// Структура для координат
-struct Coordinate {
-    int x, y;
-};
+// Реализация методов класса Creature
+Creature::Creature(int arenaWidth, int arenaHeight)
+    : arenaWidth(arenaWidth), arenaHeight(arenaHeight), movementDirection(RIGHTWARD) {
+    int initialLength = 4;
+    int startX = arenaWidth / 2;
+    int startY = arenaHeight / 2;
 
-// Перечисление для направления движения
-enum MovementDirection { UPWARD, DOWNWARD, LEFTWARD, RIGHTWARD };
+    for (int i = 0; i < initialLength; ++i) {
+        segments.push_back(Coordinate{startX - i, startY});
+    }
+}
 
-// Класс для змейки (создаём Creature вместо Snake)
-class Creature {
-public:
-    Creature(int arenaWidth, int arenaHeight)
-        : arenaWidth(arenaWidth), arenaHeight(arenaHeight), movementDirection(RIGHTWARD) {
-        int initialLength = 4;
-        int startX = arenaWidth / 2;
-        int startY = arenaHeight / 2;
+void Creature::advance() {
+    Coordinate newHead = segments[0];
 
-        for (int i = 0; i < initialLength; ++i) {
-            segments.push_back(Coordinate{startX - i, startY});
-        }
+    switch (movementDirection) {
+        case UPWARD: newHead.y -= 1; break;
+        case DOWNWARD: newHead.y += 1; break;
+        case LEFTWARD: newHead.x -= 1; break;
+        case RIGHTWARD: newHead.x += 1; break;
     }
 
-    void advance() {
-        Coordinate newHead = segments[0];
+    segments.insert(segments.begin(), newHead);
+    segments.pop_back();
+}
 
-        switch (movementDirection) {
-            case UPWARD:
-                newHead.y -= 1;
-                break;
-            case DOWNWARD:
-                newHead.y += 1;
-                break;
-            case LEFTWARD:
-                newHead.x -= 1;
-                break;
-            case RIGHTWARD:
-                newHead.x += 1;
-                break;
-        }
+void Creature::updateDirection(MovementDirection newDirection) {
+    if ((movementDirection == UPWARD && newDirection != DOWNWARD) ||
+        (movementDirection == DOWNWARD && newDirection != UPWARD) ||
+        (movementDirection == LEFTWARD && newDirection != RIGHTWARD) ||
+        (movementDirection == RIGHTWARD && newDirection != LEFTWARD)) {
+        movementDirection = newDirection;
+    }
+}
 
-        segments.insert(segments.begin(), newHead);
-        segments.pop_back();
+void Creature::extendBody() {
+    segments.push_back(segments.back());
+}
+
+bool Creature::detectCollision() const {
+    const Coordinate& head = segments[0];
+
+    if (head.x < 0 || head.x >= arenaWidth || head.y < 0 || head.y >= arenaHeight) {
+        return true;
     }
 
-    void updateDirection(MovementDirection newDirection) {
-        if ((movementDirection == UPWARD && newDirection != DOWNWARD) ||
-            (movementDirection == DOWNWARD && newDirection != UPWARD) ||
-            (movementDirection == LEFTWARD && newDirection != RIGHTWARD) ||
-            (movementDirection == RIGHTWARD && newDirection != LEFTWARD)) {
-            movementDirection = newDirection;
-        }
-    }
-
-    void extendBody() {
-        segments.push_back(segments.back());
-    }
-
-    bool detectCollision() const {
-        const Coordinate& head = segments[0];
-
-        if (head.x < 0 || head.x >= arenaWidth || head.y < 0 || head.y >= arenaHeight) {
+    for (size_t i = 1; i < segments.size(); ++i) {
+        if (head.x == segments[i].x && head.y == segments[i].y) {
             return true;
         }
-
-        for (size_t i = 1; i < segments.size(); ++i) {
-            if (head.x == segments[i].x && head.y == segments[i].y) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
-    bool detectFoodConsumption(const Coordinate& foodPosition) const {
-        return segments[0].x == foodPosition.x && segments[0].y == foodPosition.y;
-    }
+    return false;
+}
 
-    const std::vector<Coordinate>& getSegments() const { return segments; }
-    int getSize() const { return segments.size(); }
-    int getArenaWidth() const { return arenaWidth; }
-    int getArenaHeight() const { return arenaHeight; }
+bool Creature::detectFoodConsumption(const Coordinate& foodPosition) const {
+    return segments[0].x == foodPosition.x && segments[0].y == foodPosition.y;
+}
 
-private:
-    std::vector<Coordinate> segments;
-    int arenaWidth, arenaHeight;
-    MovementDirection movementDirection;
-};
+const std::vector<Coordinate>& Creature::getSegments() const { return segments; }
 
-// Работа с рекордами
+int Creature::getSize() const { return segments.size(); }
+
+int Creature::getArenaWidth() const { return arenaWidth; }
+
+int Creature::getArenaHeight() const { return arenaHeight; }
+
+// Функции для работы с рекордами
 int loadTopScore(const std::string& filePath) {
     std::ifstream file(filePath);
     int topScore = 0;
@@ -125,7 +99,7 @@ void saveTopScore(const std::string& filePath, int score) {
     }
 }
 
-// Генерация еды
+// Функция генерации еды
 Coordinate generateFood(int arenaWidth, int arenaHeight, const Creature& creature) {
     Coordinate food;
     bool isOnCreature;
@@ -143,7 +117,7 @@ Coordinate generateFood(int arenaWidth, int arenaHeight, const Creature& creatur
     return food;
 }
 
-// Отрисовка игры
+// Функция отрисовки игры
 void renderGame(const Creature& creature, const Coordinate& foodPosition, int topScore) {
     clear();
 
@@ -275,10 +249,13 @@ void mainGameCycle() {
     endwin();
 }
 
+
+
 } // namespace s21
 
 int main() {
-    std::srand(std::time(nullptr));
+    // Инициализация и запуск игры
     s21::mainGameCycle();
-    return 0;
+
+    return 0;  // Завершаем программу
 }
