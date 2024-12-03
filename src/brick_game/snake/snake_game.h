@@ -15,8 +15,6 @@ enum Direction {
     RIGHT
 };
 
-
-// Структура для представления точки на поле (x, y)
 struct Point {
     int x, y;
 };
@@ -30,17 +28,11 @@ public:
     const std::vector<Point>& getBody() const;
     int getLength() const;
 
-    // Методы для получения размеров сетки
     int getGridWidth() const;
     int getGridHeight() const;
 
-    // Метод для смены направления
     void setDirection(Direction newDirection);
     bool checkFoodCollision(Point food);
-    
-
-    
-    
 
 private:
     std::vector<Point> body;
@@ -67,4 +59,4 @@ bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label
 Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake);
 }
 
-#endif // SNAKE_GAME_H
+#endif 

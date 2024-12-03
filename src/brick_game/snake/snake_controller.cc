@@ -64,12 +64,6 @@ void handle_food_collision(Snake* snake, Point* food, GtkLabel* score_label, Gtk
     *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
 }
 
-void update_level_label(GtkLabel* level_label) {
-    gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: %d</span>", level);
-    gtk_label_set_markup(level_label, level_text);
-    g_free(level_text);
-}
-
 void restart_timer_if_needed(GtkWidget* widget) {
     if (!is_accelerated) {
         restart_timer(widget); // Перезапуск таймера

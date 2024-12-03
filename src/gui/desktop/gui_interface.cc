@@ -3,6 +3,11 @@
 
 namespace s21{
 
+void update_level_label(GtkLabel* level_label) {
+    gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: %d</span>", level);
+    gtk_label_set_markup(level_label, level_text);
+    g_free(level_text);
+}
 
 void draw_boundary(cairo_t *cr, int width) {
     cairo_set_source_rgb(cr, 0, 0, 0);  // Черный цвет
