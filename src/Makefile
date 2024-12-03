@@ -20,7 +20,7 @@ BIN_DIR = $(HOME)/bin
 OBJ_DIR = obj
 
 # Исходники
-SRCS = main.cc brick_game/snake/snake_game.cc gui/desktop/gui_interface.cc
+SRCS = main.cc brick_game/snake/snake_game.cc gui/desktop/gui_interface.cc brick_game/snake/snake_controller.cc
 CONSOLE_SRCS = snake_console/controller/controller.cc snake_console/view/view.cc snake_console/model/creature.cc snake_console/model/food.cc snake_console/model/score.cc snake_console/main_console.cc
 TETRIS_SRCS = gui/cli/spare.c brick_game/tetris/tetris_logic.c
 MENU_SRCS = main1.cc

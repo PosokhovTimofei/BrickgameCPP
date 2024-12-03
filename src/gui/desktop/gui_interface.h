@@ -24,7 +24,7 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake);
 // Объявление функции обратного вызова для отрисовки
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 void game_over(GtkWidget* drawing_area);
-void restart_game(GtkWidget *widget, gpointer data);
+
 void activate(GtkApplication *app, gpointer user_data);
 void game_won(GtkWidget* drawing_area);
 
@@ -33,10 +33,15 @@ gboolean update_snake(gpointer data);
 void restart_timer(GtkWidget *widget);
 gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data);
 
+void draw_food(cairo_t *cr, Point* food, double blockWidth, double blockHeight);
+void draw_boundary(cairo_t *cr, int width);
+void draw_snake_body(cairo_t *cr, const std::vector<Point>& body, double blockWidth, double blockHeight);
+void draw_snake_head(cairo_t *cr, const Point& head, double blockWidth, double blockHeight);
+
 void load_high_score();
 void save_high_score(int score);
 
-void update_score_label(GtkLabel *score_label, int score);
+// void update_score_label(GtkLabel *score_label, int score);
 
 
 // Добавляем обработчик нажатий клавиш
