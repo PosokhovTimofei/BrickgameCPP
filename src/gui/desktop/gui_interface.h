@@ -8,20 +8,19 @@
 namespace s21{
 
 extern int is_pressed;
-extern int current_speed;  // Начальное значение скорости в миллисекундах
-extern int normal_speed;   // Обычная скорость
-extern int accelerated_speed; // Ускоренная скорость при нажатии W
-extern bool is_accelerated; // Флаг ускорения
-extern guint update_snake_timer_id;  // ID таймера для последующего перезапуска
+extern int current_speed;  
+extern int normal_speed;   
+extern int accelerated_speed; 
+extern bool is_accelerated; 
+extern guint update_snake_timer_id;  
 extern int high_score;
-extern bool is_game_active; // Флаг состояния игры
+extern bool is_game_active; 
 
 
 extern guint update_snake_timer_id;
 
 GtkWidget* create_window(GtkApplication *app, Snake* snake);
 
-// Объявление функции обратного вызова для отрисовки
 gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data);
 void game_over(GtkWidget* drawing_area);
 
@@ -41,10 +40,6 @@ void draw_snake_head(cairo_t *cr, const Point& head, double blockWidth, double b
 void load_high_score();
 void save_high_score(int score);
 
-// void update_score_label(GtkLabel *score_label, int score);
-
-
-// Добавляем обработчик нажатий клавиш
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data);
 }
-#endif // GUI_INT
+#endif 

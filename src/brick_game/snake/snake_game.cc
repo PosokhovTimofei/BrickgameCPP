@@ -6,24 +6,28 @@ namespace s21 {
 int high_score = 0;
 bool is_game_active = true;
 int level = 1;
-int current_speed = 200;         // Начальное значение скорости в миллисекундах
-int normal_speed = 200;          // Обычная скорость
-int accelerated_speed = 90;     // Ускоренная скорость при нажатии W
-bool is_accelerated = false;     // Флаг ускорения
+int current_speed = 200;
+int normal_speed = 200;          
+int accelerated_speed = 90;     
+bool is_accelerated = false;     
 guint update_snake_timer_id = 0;
 
-// Реализация функции
-void update_score_label(GtkLabel *score_label, int score) {
-    gchar *score_markup = g_markup_printf_escaped(
-        "<span font='20' color='red'>Score: %d</span>", score);
-    gtk_label_set_markup(score_label, score_markup);
 
-    // Принудительное обновление метки
-    gtk_widget_queue_draw(GTK_WIDGET(score_label));
-
-    g_free(score_markup);
+void load_high_score() {
+    std::ifstream infile("champion_snake.txt");
+    if (infile.is_open()) {
+        infile >> high_score;
+        infile.close();
+    }
 }
 
+void save_high_score(int score) {
+    std::ofstream outfile("champion_snake.txt");
+    if (outfile.is_open()) {
+        outfile << score;
+        outfile.close();
+    }
+}
 
 int Snake::getLength() const {
     return body.size();  // Предполагается, что body — это контейнер, содержащий сегменты змейки
@@ -165,6 +169,23 @@ gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data)
         }
     }
     return FALSE;
+}
+
+bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label) {
+    if (snake->checkCollision()) {
+        int current_score = snake->getLength();
+        
+        // Обновляем наивысший счет, если нужно
+        if (current_score > high_score) {
+            high_score = current_score;
+            save_high_score(high_score);
+            update_score_label(high_score_label, high_score);
+        }
+
+        game_over(widget); // Заканчиваем игру
+        return true;
+    }
+    return false;
 }
 
 Point generateRandomFood(int gridWidth, int gridHeight, const Snake& snake) {

@@ -28,23 +28,6 @@ gboolean update_snake(gpointer data) {
     return TRUE;  // Продолжаем работу таймера
 }
 
-bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label) {
-    if (snake->checkCollision()) {
-        int current_score = snake->getLength();
-        
-        // Обновляем наивысший счет, если нужно
-        if (current_score > high_score) {
-            high_score = current_score;
-            save_high_score(high_score);
-            update_score_label(high_score_label, high_score);
-        }
-
-        game_over(widget); // Заканчиваем игру
-        return true;
-    }
-    return false;
-}
-
 void handle_food_collision(Snake* snake, Point* food, GtkLabel* score_label, GtkLabel* high_score_label, GtkLabel* level_label, GtkWidget* widget) {
     int current_score = snake->getLength();
     
@@ -131,63 +114,6 @@ void start_game(GtkWidget *button, gpointer data) {
     setup_game(window, drawing_area, snake);
 }
 
-void clear_interface(GtkWidget *box) {
-    // Удаляем все элементы интерфейса для обновления
-    GList *children = gtk_container_get_children(GTK_CONTAINER(box));
-    for (GList *iter = children; iter != nullptr; iter = iter->next) {
-        gtk_widget_destroy(GTK_WIDGET(iter->data));
-    }
-    g_list_free(children);
-}
-
-GtkWidget* create_score_label(GtkWidget *box) {
-    GtkWidget *score_label = gtk_label_new(NULL);
-    gchar *score_markup = g_markup_printf_escaped("<span font='20' color='red'>Score: 4</span>");
-    gtk_label_set_markup(GTK_LABEL(score_label), score_markup);
-    g_free(score_markup);
-    g_object_set_data(G_OBJECT(box), "score_label", score_label);
-    gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
-    return score_label;
-}
-
-GtkWidget* create_level_label(GtkWidget *box) {
-    GtkWidget *level_label = gtk_label_new(NULL);
-    gchar *level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: 1</span>");
-    gtk_label_set_markup(GTK_LABEL(level_label), level_text);
-    g_free(level_text);
-
-    gtk_widget_set_halign(level_label, GTK_ALIGN_START);
-    gtk_widget_set_valign(level_label, GTK_ALIGN_START);
-    g_object_set_data(G_OBJECT(box), "level_label", level_label);
-    gtk_box_pack_start(GTK_BOX(box), level_label, FALSE, FALSE, 0);
-
-    return level_label;
-}
-
-GtkWidget* create_high_score_label(GtkWidget *box) {
-    GtkWidget *high_score_label = gtk_label_new(NULL);
-    gchar high_score_text[30];
-    snprintf(high_score_text, sizeof(high_score_text), "High Score: %d", high_score);
-    gchar *high_score_markup = g_markup_printf_escaped("<span font='20' color='blue'>%s</span>", high_score_text);
-    gtk_label_set_markup(GTK_LABEL(high_score_label), high_score_markup);
-    g_free(high_score_markup);
-    g_object_set_data(G_OBJECT(box), "high_score_label", high_score_label);
-    gtk_box_pack_start(GTK_BOX(box), high_score_label, FALSE, FALSE, 0);
-
-    return high_score_label;
-}
-
-GtkWidget* create_drawing_area(GtkWidget *box, Snake* snake) {
-    GtkWidget *drawing_area = gtk_drawing_area_new();
-    gtk_widget_set_size_request(drawing_area, 800, 800);
-    gtk_box_pack_start(GTK_BOX(box), drawing_area, TRUE, TRUE, 0);
-
-    // Привязываем объект snake к области рисования
-    g_object_set_data(G_OBJECT(drawing_area), "snake", snake);
-
-    return drawing_area;
-}
-
 void setup_game(GtkWidget *window, GtkWidget *drawing_area, Snake* snake) {
     // Подключаем сигнал для отрисовки и обновления змейки
     g_signal_connect(drawing_area, "draw", G_CALLBACK(draw_callback), snake);
@@ -201,9 +127,6 @@ void setup_game(GtkWidget *window, GtkWidget *drawing_area, Snake* snake) {
     gtk_widget_show_all(window);
 }
 
-
-
-// Функция для окончания игры
 
 void game_over(GtkWidget* drawing_area) {
     GtkWidget *window = gtk_widget_get_toplevel(drawing_area);
@@ -255,9 +178,6 @@ void game_over(GtkWidget* drawing_area) {
 }
 
 
-
-
-// Основная функция активации приложения
 void activate(GtkApplication *app, gpointer user_data) {
     load_high_score();
     GtkWidget *window;

@@ -65,14 +65,14 @@ void draw_food(cairo_t *cr, Point* food, double blockWidth, double blockHeight) 
         cairo_arc(cr, foodX, foodY, blockWidth / 2, 0, 2 * M_PI);
         cairo_fill(cr);
 
-        // Добавляем стебель (коричневая линия)
+        // Добавляем стебель
         cairo_set_source_rgb(cr, 0.5, 0.25, 0.0);  // Коричневый цвет для стебля
         cairo_set_line_width(cr, blockWidth / 10);
         cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Начало стебля
         cairo_line_to(cr, foodX, foodY - blockHeight / 2 - blockHeight / 5);  // Конец стебля
         cairo_stroke(cr);
 
-        // Добавляем листок (зеленый треугольник)
+        // Добавляем листок
         cairo_set_source_rgb(cr, 0.0, 1.0, 0.0);  // Зеленый цвет для листка
         cairo_move_to(cr, foodX, foodY - blockHeight / 2);  // Основа листка
         cairo_line_to(cr, foodX + blockWidth / 4, foodY - blockHeight / 2 - blockHeight / 4);  // Вершина
@@ -115,7 +115,73 @@ gboolean draw_callback(GtkWidget *widget, cairo_t *cr, gpointer data) {
     return FALSE;
 }
 
+void clear_interface(GtkWidget *box) {
+    // Удаляем все элементы интерфейса для обновления
+    GList *children = gtk_container_get_children(GTK_CONTAINER(box));
+    for (GList *iter = children; iter != nullptr; iter = iter->next) {
+        gtk_widget_destroy(GTK_WIDGET(iter->data));
+    }
+    g_list_free(children);
+}
 
+GtkWidget* create_score_label(GtkWidget *box) {
+    GtkWidget *score_label = gtk_label_new(NULL);
+    gchar *score_markup = g_markup_printf_escaped("<span font='20' color='red'>Score: 4</span>");
+    gtk_label_set_markup(GTK_LABEL(score_label), score_markup);
+    g_free(score_markup);
+    g_object_set_data(G_OBJECT(box), "score_label", score_label);
+    gtk_box_pack_start(GTK_BOX(box), score_label, FALSE, FALSE, 0);
+    return score_label;
+}
+
+GtkWidget* create_level_label(GtkWidget *box) {
+    GtkWidget *level_label = gtk_label_new(NULL);
+    gchar *level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: 1</span>");
+    gtk_label_set_markup(GTK_LABEL(level_label), level_text);
+    g_free(level_text);
+
+    gtk_widget_set_halign(level_label, GTK_ALIGN_START);
+    gtk_widget_set_valign(level_label, GTK_ALIGN_START);
+    g_object_set_data(G_OBJECT(box), "level_label", level_label);
+    gtk_box_pack_start(GTK_BOX(box), level_label, FALSE, FALSE, 0);
+
+    return level_label;
+}
+
+GtkWidget* create_high_score_label(GtkWidget *box) {
+    GtkWidget *high_score_label = gtk_label_new(NULL);
+    gchar high_score_text[30];
+    snprintf(high_score_text, sizeof(high_score_text), "High Score: %d", high_score);
+    gchar *high_score_markup = g_markup_printf_escaped("<span font='20' color='blue'>%s</span>", high_score_text);
+    gtk_label_set_markup(GTK_LABEL(high_score_label), high_score_markup);
+    g_free(high_score_markup);
+    g_object_set_data(G_OBJECT(box), "high_score_label", high_score_label);
+    gtk_box_pack_start(GTK_BOX(box), high_score_label, FALSE, FALSE, 0);
+
+    return high_score_label;
+}
+
+GtkWidget* create_drawing_area(GtkWidget *box, Snake* snake) {
+    GtkWidget *drawing_area = gtk_drawing_area_new();
+    gtk_widget_set_size_request(drawing_area, 800, 800);
+    gtk_box_pack_start(GTK_BOX(box), drawing_area, TRUE, TRUE, 0);
+
+    // Привязываем объект snake к области рисования
+    g_object_set_data(G_OBJECT(drawing_area), "snake", snake);
+
+    return drawing_area;
+}
+
+void update_score_label(GtkLabel *score_label, int score) {
+    gchar *score_markup = g_markup_printf_escaped(
+        "<span font='20' color='red'>Score: %d</span>", score);
+    gtk_label_set_markup(score_label, score_markup);
+
+    // Принудительное обновление метки
+    gtk_widget_queue_draw(GTK_WIDGET(score_label));
+
+    g_free(score_markup);
+}
 
 GtkWidget* create_window(GtkApplication *app, Snake* snake) {
     GtkWidget *window;     
@@ -139,22 +205,5 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake) {
 
     gtk_widget_show_all(window);  // Показываем все виджеты окна
     return window;
-}
-
-void load_high_score() {
-    std::ifstream infile("champion_snake.txt");
-    if (infile.is_open()) {
-        infile >> high_score;
-        infile.close();
-    }
-}
-
-// Функция для сохранения рекорда в файл
-void save_high_score(int score) {
-    std::ofstream outfile("champion_snake.txt");
-    if (outfile.is_open()) {
-        outfile << score;
-        outfile.close();
-    }
 }
 }
