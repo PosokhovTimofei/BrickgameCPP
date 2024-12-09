@@ -2,6 +2,8 @@
 #include "../../brick_game/snake/snake_game.h"
 
 namespace s21{
+    
+guint update_snake_timer_id = 0;
 
 void update_level_label(GtkLabel* level_label) {
     gchar* level_text = g_markup_printf_escaped("<span font='18' weight='bold' foreground='#800080'>Level: %d</span>", level);
@@ -210,5 +212,78 @@ GtkWidget* create_window(GtkApplication *app, Snake* snake) {
 
     gtk_widget_show_all(window);  // Показываем все виджеты окна
     return window;
+}
+
+gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
+    // Проверяем, активна ли игра
+    if (!s21::is_game_active) {
+        return FALSE; // Игнорируем нажатия клавиш
+    }
+    
+    GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
+    Snake* snake = static_cast<Snake*>(g_object_get_data(G_OBJECT(drawing_area), "snake"));
+
+    switch (event->keyval) {
+        case GDK_KEY_Up:
+            snake->setDirection(UP);
+            break;
+        case GDK_KEY_Down:
+            snake->setDirection(DOWN);
+            break;
+        case GDK_KEY_Left:
+            snake->setDirection(LEFT);
+            break;
+        case GDK_KEY_Right:
+            snake->setDirection(RIGHT);
+            break;
+        case GDK_KEY_w:
+            
+            if (!is_accelerated) {
+                is_accelerated = true;
+                current_speed = accelerated_speed;
+                restart_timer(drawing_area);
+            }
+            break;
+    }
+    return FALSE;
+}
+
+void restart_timer(GtkWidget *widget) {
+    if (update_snake_timer_id != 0) {
+        if (g_source_remove(update_snake_timer_id)) {
+            update_snake_timer_id = 0; // Сбрасываем ID после удаления
+            // Запускаем новый таймер
+            update_snake_timer_id = g_timeout_add(current_speed, update_snake, widget);
+        }
+    }
+}
+
+gboolean key_release_event(GtkWidget *widget, GdkEventKey *event, gpointer data) {
+    GtkWidget *drawing_area = static_cast<GtkWidget*>(data);
+    if (event->keyval == GDK_KEY_w) {
+        if (is_accelerated) {
+            is_accelerated = false;
+            current_speed = normal_speed;
+            restart_timer(drawing_area);
+        }
+    }
+    return FALSE;
+}
+
+bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label) {
+    if (snake->checkCollision()) {
+        int current_score = snake->getLength();
+        
+        // Обновляем наивысший счет, если нужно
+        if (current_score > high_score) {
+            high_score = current_score;
+            save_high_score(high_score);
+            update_score_label(high_score_label, high_score);
+        }
+
+        game_over(widget); // Заканчиваем игру
+        return true;
+    }
+    return false;
 }
 }

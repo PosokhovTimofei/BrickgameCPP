@@ -1,22 +1,27 @@
 #ifndef GUI_INTERFACE_H
 #define GUI_INTERFACE_H
 
-#include <fstream>
+
 #include <gtk/gtk.h>
 #include "../../brick_game/snake/snake_game.h"
 
 namespace s21{
 
-extern int is_pressed;
-extern int current_speed;  
-extern int normal_speed;   
-extern int accelerated_speed; 
-extern bool is_accelerated; 
+void setup_game(GtkWidget *window, GtkWidget *drawing_area, Snake* snake);
+void start_game(GtkWidget *button, gpointer data);
+void clear_interface(GtkWidget *box);
+GtkWidget* create_score_label(GtkWidget *box);
+GtkWidget* create_level_label(GtkWidget *box);
+GtkWidget* create_high_score_label(GtkWidget *box);
+GtkWidget* create_drawing_area(GtkWidget *box, Snake* snake);
+void restart_timer_if_needed(GtkWidget* widget);
+void update_level_label(GtkLabel* level_label);
+void update_score_label(GtkLabel* score_label, int score);
+void handle_food_collision(Snake* snake, Point* food, GtkLabel* score_label, GtkLabel* high_score_label, GtkLabel* level_label, GtkWidget* widget);
+bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label);
+
+
 extern guint update_snake_timer_id;  
-extern int high_score;
-extern bool is_game_active; 
-
-
 extern guint update_snake_timer_id;
 
 GtkWidget* create_window(GtkApplication *app, Snake* snake);
@@ -37,8 +42,7 @@ void draw_boundary(cairo_t *cr, int width);
 void draw_snake_body(cairo_t *cr, const std::vector<Point>& body, double blockWidth, double blockHeight);
 void draw_snake_head(cairo_t *cr, const Point& head, double blockWidth, double blockHeight);
 
-void load_high_score();
-void save_high_score(int score);
+
 
 gboolean key_press_event(GtkWidget *widget, GdkEventKey *event, gpointer data);
 }

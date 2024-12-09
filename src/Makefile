@@ -12,27 +12,32 @@ CFLAGS = -Wall -Wextra -fprofile-arcs -ftest-coverage -I.
 LDFLAGS_CONSOLE = -lncurses
 LDFLAGS_GUI = `pkg-config --libs gtk+-3.0`
 TETRIS_LDFLAGS = -lncurses -lcmocka
+TEST_CXXFLAGS = -I/opt/homebrew/Cellar/googletest/1.15.2/include
+TEST_LDFLAGS = -L/opt/homebrew/Cellar/googletest/1.15.2/lib -lgtest -lgtest_main -pthread
 
 # Директории
 SRC_DIR = .
 BUILD_DIR = build
 BIN_DIR = $(HOME)/bin
 OBJ_DIR = obj
+TEST_DIR = tests
 
 # Исходники
 SRCS = main.cc brick_game/snake/snake_game.cc gui/desktop/gui_interface.cc brick_game/snake/snake_controller.cc
 CONSOLE_SRCS = snake_console/controller/controller.cc snake_console/view/view.cc snake_console/model/creature.cc snake_console/model/food.cc snake_console/model/score.cc snake_console/main_console.cc
 TETRIS_SRCS = gui/cli/spare.c brick_game/tetris/tetris_logic.c
 MENU_SRCS = main1.cc
+TEST_SRCS = $(TEST_DIR)/tests.cpp brick_game/snake/snake_game.cc 
 
 # Объектные файлы
 OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SRCS))
 CONSOLE_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(CONSOLE_SRCS))
 TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
 MENU_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(MENU_SRCS))
+TEST_OBJS = $(patsubst %.cpp, $(BUILD_DIR)/%.o, $(TEST_SRCS))
 
 # Цели
-.PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean check_path
+.PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean tests
 
 # Сборка всех целей
 all: $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
@@ -59,12 +64,16 @@ $(BIN_DIR)/$(MENU_APP_NAME): $(MENU_OBJS)
 
 # Компиляция объектов
 $(BUILD_DIR)/%.o: %.cc
-	@mkdir -p $$(dirname $@)
+	@mkdir -p $(dir $@)
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 $(BUILD_DIR)/%.o: %.c
-	@mkdir -p $$(dirname $@)
+	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
+
+$(BUILD_DIR)/%.o: %.cc
+	@mkdir -p $(dir $@)
+	$(CXX) $(CXXFLAGS) $(TEST_CXXFLAGS) -c $< -o $@
 
 # Запуск GUI приложения змейки
 run: $(BIN_DIR)/$(APP_NAME)
@@ -86,19 +95,11 @@ run_menu: $(BIN_DIR)/$(MENU_APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/
 	@echo "Running Game Menu..."
 	@$(BIN_DIR)/$(MENU_APP_NAME)
 
-
 # Установка
-install: all check_path
+install: all
 	@echo "Installing to $(BIN_DIR)..."
 	@cp $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
 	@echo "Installed to $(BIN_DIR)"
-
-check_path:
-	@if ! echo $$PATH | grep -q "$(BIN_DIR)"; then \
-		echo "Adding $(BIN_DIR) to PATH..."; \
-		echo 'export PATH="$(BIN_DIR):$$PATH"' >> ~/.bashrc; \
-		echo "Please run 'source ~/.bashrc' or restart your terminal."; \
-	fi
 
 # Удаление
 uninstall:
@@ -109,5 +110,12 @@ uninstall:
 # Очистка
 clean:
 	@echo "Cleaning up..."
-	@rm -rf $(BUILD_DIR) $(BIN_DIR)/$(APP_NAME) $(BIN_DIR)/$(CONSOLE_APP_NAME) $(BIN_DIR)/$(TETRIS_APP_NAME) $(BIN_DIR)/$(MENU_APP_NAME)
+	@rm -rf $(BUILD_DIR)
 	@find . -name '*.o' -type f -delete
+
+# Сборка и запуск тестов
+tests: $(TEST_OBJS)
+	@mkdir -p $(BUILD_DIR)/tests
+	@echo "Building and running tests..."
+	$(CXX) $(TEST_OBJS) -o $(BUILD_DIR)/tests/tests $(TEST_LDFLAGS)
+	@$(BUILD_DIR)/tests/tests
