@@ -12,7 +12,7 @@ CFLAGS = -Wall -Wextra -fprofile-arcs -ftest-coverage -I.
 LDFLAGS_CONSOLE = -lncurses
 LDFLAGS_GUI = `pkg-config --libs gtk+-3.0`
 TETRIS_LDFLAGS = -lncurses -lcmocka
-TEST_CXXFLAGS = -I/opt/homebrew/Cellar/googletest/1.15.2/include
+TEST_CXXFLAGS = -I/opt/homebrew/Cellar/googletest/1.15.2/include -fprofile-arcs -ftest-coverage
 TEST_LDFLAGS = -L/opt/homebrew/Cellar/googletest/1.15.2/lib -lgtest -lgtest_main -pthread
 
 # Директории
@@ -112,10 +112,17 @@ clean:
 	@echo "Cleaning up..."
 	@rm -rf $(BUILD_DIR)
 	@find . -name '*.o' -type f -delete
-
-# Сборка и запуск тестов
-tests: $(TEST_OBJS)
+	@find . -name '*.info' -type f -delete
+	@rm -rf coverage_report
+	
+test: $(TEST_OBJS)
 	@mkdir -p $(BUILD_DIR)/tests
-	@echo "Building and running tests..."
-	$(CXX) $(TEST_OBJS) -o $(BUILD_DIR)/tests/tests $(TEST_LDFLAGS)
+	@echo "Building tests..."
+	$(CXX) $(TEST_OBJS) -o $(BUILD_DIR)/tests/tests $(TEST_LDFLAGS) -fprofile-arcs -ftest-coverage
+	@echo "Running tests..."
 	@$(BUILD_DIR)/tests/tests
+	@echo "Generating coverage report..."
+	@lcov --capture --directory $(BUILD_DIR) --output-file coverage.info
+	@lcov --remove coverage.info '/usr/include/gtest/*' '/usr/include/c++/*' --output-file filtered_coverage.info
+	@genhtml filtered_coverage.info --output-directory coverage_report
+	@echo "Coverage report generated in ./coverage_report/index.html"

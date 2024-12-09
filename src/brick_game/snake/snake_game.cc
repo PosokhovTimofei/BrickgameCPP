@@ -1,5 +1,4 @@
 #include "snake_game.h"
-// #include "../../gui/desktop/gui_interface.h"
 
 namespace s21 {
 
