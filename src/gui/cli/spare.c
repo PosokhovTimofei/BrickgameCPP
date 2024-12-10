@@ -33,14 +33,14 @@ void draw_game(TetrisGame *game) {
   }
 
   // Отрисовка белых линий по периметру поля
-  attron(COLOR_PAIR(1));  // Предполагая, что пара цвет-1 является белой
+  attron(COLOR_PAIR(1));  
   for (int x = 1; x < 33; x++) {
-    mvprintw(3, x, "-");  // Верхняя горизонтальная линия
-    mvprintw(46, x, "-");  // Нижняя горизонтальная линия
+    mvprintw(3, x, "-");  
+    mvprintw(46, x, "-");  
   }
   for (int y = 4; y < BOARD_HEIGHT + 6; y++) {
-    mvprintw(y, 1, "|");   // Левая вертикальная линия
-    mvprintw(y, 32, "|");  // Правая вертикальная линия
+    mvprintw(y, 1, "|");   
+    mvprintw(y, 32, "|");  
   }
   //отрисовка доп линии
   attroff(COLOR_PAIR(1));
@@ -48,7 +48,7 @@ void draw_game(TetrisGame *game) {
     mvprintw(10, x, "-");
   }
 
-  // Отрисовка счета и рекорда
+  
   mvprintw(10, 35, "Score: %d", game->current_score);
   mvprintw(11, 35, "High Score: %d", game->high_score);
   mvprintw(12, 35, "Level: %d", game->speed_level);
@@ -141,7 +141,7 @@ int main() {
   init_random();  // Инициализация генератора случайных чисел
 
   TetrisGame game;
-  game.speed_level = 1;  // Initial speed level
+  game.speed_level = 1;  
   int paused = 0;
 
   memset(&game, 0, sizeof(game));
@@ -156,9 +156,8 @@ int main() {
     if (!paused) {
       move_tetromino_down(&game);
       clear_full_lines(&game);
-      save_high_score(&game);  // Save the high score to the file
+      save_high_score(&game);  
       draw_game(&game);
-      // Update game speed based on speed_level
       timeout(calculate_timeout(game.speed_level));
     }
   }

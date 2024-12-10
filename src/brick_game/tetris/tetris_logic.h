@@ -60,7 +60,6 @@ void end_game();
 void start_game(TetrisGame *game);
 bool is_game_over(TetrisGame *game);
 
-// Функции для генерации случайных тетромино
 void init_random();
 Tetromino generate_random_tetromino();
 

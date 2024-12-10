@@ -5,7 +5,6 @@
 #include <cstdlib>
 #include <cmath>
 #include <fstream>
-// #include <gtk/gtk.h>
 
 namespace s21 {
 

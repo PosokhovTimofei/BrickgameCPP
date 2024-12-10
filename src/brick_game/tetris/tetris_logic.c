@@ -159,7 +159,7 @@ void spawn_tetromino(TetrisGame *game) {
         game->next_tetromino;  // Используем следующее тетромино, которое было
                                // сохранено ранее
     game->next_tetromino =
-        generate_random_tetromino();  // Генерация нового следующего тетромино
+        generate_random_tetromino();  
   }
 }
 
@@ -167,11 +167,11 @@ void load_high_score(TetrisGame *game) {
   FILE *file = fopen("highscore.txt", "r");
   if (file) {
     if (fscanf(file, "%d", &game->high_score) != 1) {
-      game->high_score = 0;  // Reset if reading fails
+      game->high_score = 0;  
     }
     fclose(file);
   } else {
-    printf("High score loaded: %d\n", game->high_score);  // Debugging statement
+    printf("High score loaded: %d\n", game->high_score);  
   }
 }
 
@@ -180,12 +180,12 @@ void save_high_score(TetrisGame *game) {
   if (file) {
     int current_high_score = 0;
     fscanf(file, "%d",
-           &current_high_score);  // Read the current high score from the file
+           &current_high_score);  
 
     if (game->high_score > current_high_score) {
-      fseek(file, 0, SEEK_SET);  // Move the file pointer to the beginning
+      fseek(file, 0, SEEK_SET);  
       fprintf(file, "%d",
-              game->high_score);  // Write the new high score to the file
+              game->high_score);  
     }
 
     fclose(file);
@@ -195,10 +195,10 @@ void save_high_score(TetrisGame *game) {
     file = fopen("highscore.txt", "w");
     if (file) {
       fprintf(file, "%d",
-              game->high_score);  // Write the new high score to the file
+              game->high_score);  
       fclose(file);
       printf("High score saved: %d\n",
-             game->high_score);  // Debugging statement
+             game->high_score);  
     } else {
       printf("Error: Could not open highscore.txt for writing!\n");
     }
@@ -206,12 +206,12 @@ void save_high_score(TetrisGame *game) {
 }
 
 int calculate_timeout(int speed_level) {
-  int base_timeout = INITIAL_SPEED;  // Initial base timeout
+  int base_timeout = INITIAL_SPEED;  
   int reduced_timeout =
-      SPEED_INCREMENT * (speed_level - 1);  // Reduced timeout per level
+      SPEED_INCREMENT * (speed_level - 1);  
   int timeout = base_timeout - reduced_timeout;
 
-  // Ensure timeout doesn't go below minimum speed
+
   if (timeout < MIN_SPEED) {
     timeout = MIN_SPEED;
   }

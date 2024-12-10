@@ -281,7 +281,7 @@ bool check_collision(Snake* snake, GtkWidget* widget, GtkLabel* high_score_label
             update_score_label(high_score_label, high_score);
         }
 
-        game_over(widget); // Заканчиваем игру
+        game_over(widget); 
         return true;
     }
     return false;

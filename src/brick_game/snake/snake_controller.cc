@@ -11,21 +11,18 @@ gboolean update_snake(gpointer data) {
     GtkLabel* high_score_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "high_score_label"));
     GtkLabel* level_label = GTK_LABEL(g_object_get_data(G_OBJECT(widget), "level_label"));
 
-    // Проверка на столкновение
     if (check_collision(snake, widget, high_score_label)) {
-        return FALSE; // Окончание игры
+        return FALSE; 
     }
 
-    // Перемещаем змейку
     snake->move();
 
-    // Проверка на столкновение с едой
     if (snake->checkFoodCollision(*food)) {
         handle_food_collision(snake, food, score_label, high_score_label, level_label, widget);
     }
 
     gtk_widget_queue_draw(widget); // Обновляем отрисовку
-    return TRUE;  // Продолжаем работу таймера
+    return TRUE;  
 }
 
 void handle_food_collision(Snake* snake, Point* food, GtkLabel* score_label, GtkLabel* high_score_label, GtkLabel* level_label, GtkWidget* widget) {
@@ -36,37 +33,32 @@ void handle_food_collision(Snake* snake, Point* food, GtkLabel* score_label, Gtk
     gtk_label_set_text(score_label, score_text);
     g_free(score_text);
 
-    // Увеличиваем уровень и изменяем скорость
     if (current_score % 5 == 0 && level <= 10) {
         level++;
-        normal_speed -= 11;  // Уменьшаем скорость с повышением уровня
-        if (normal_speed <= 101) {  // Ограничиваем минимальную скорость
+        normal_speed -= 11;  
+        if (normal_speed <= 101) { 
             normal_speed = 101;
         }
-        update_level_label(level_label); // Обновляем уровень
-        current_speed = normal_speed;  // Обновляем текущую скорость
-        restart_timer_if_needed(widget); // Перезапускаем таймер
+        update_level_label(level_label); 
+        current_speed = normal_speed; 
+        restart_timer_if_needed(widget); 
     }
 
-    // Обновляем счет
     update_score_label(score_label, current_score);
 
-    // Если текущий счет превысил наивысший, обновляем high score
     if (current_score > high_score) {
         high_score = current_score;
         update_score_label(high_score_label, high_score);
     }
 
-    // Увеличиваем змейку
     snake->grow();
 
-    // Генерируем новую еду
     *food = generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake);
 }
 
 void restart_timer_if_needed(GtkWidget* widget) {
     if (!is_accelerated) {
-        restart_timer(widget); // Перезапуск таймера
+        restart_timer(widget); 
     }
 }
 
@@ -96,15 +88,12 @@ void start_game(GtkWidget *button, gpointer data) {
     Point* food = new Point(generateRandomFood(snake->getGridWidth(), snake->getGridHeight(), *snake));
     g_object_set_data(G_OBJECT(drawing_area), "food", food);
 
-    // Привязываем метки к области рисования
     g_object_set_data(G_OBJECT(drawing_area), "score_label", score_label);
     g_object_set_data(G_OBJECT(drawing_area), "high_score_label", high_score_label);
     g_object_set_data(G_OBJECT(drawing_area), "level_label", level_label);
 
-    // Устанавливаем начальную скорость
     current_speed = normal_speed;
 
-    // Настроим таймер и события
     setup_game(window, drawing_area, snake);
 }
 
@@ -131,17 +120,14 @@ void game_over(GtkWidget* drawing_area) {
     // Удаляем область рисования
     gtk_widget_destroy(drawing_area);
 
-    // Удаляем старые виджеты (если они есть)
     GList *children = gtk_container_get_children(GTK_CONTAINER(box));
     for (GList *iter = children; iter != nullptr; iter = iter->next) {
         gtk_widget_destroy(GTK_WIDGET(iter->data));
     }
     g_list_free(children);
 
-    // Создаем метку "YOU'VE LOST!"
     GtkWidget *label = gtk_label_new("YOU'VE LOST!");
 
-    // Применяем стиль для текста
     GtkCssProvider *provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(provider,
         "label { "
@@ -163,7 +149,7 @@ void game_over(GtkWidget* drawing_area) {
     // Функция завершения приложения с задержкой
     auto delayed_quit = [](gpointer app_ptr) -> gboolean {
         g_application_quit(G_APPLICATION(app_ptr));
-        return FALSE; // Таймер должен сработать только один раз
+        return FALSE; 
     };
 
     // Устанавливаем таймер на 1 секунду
@@ -212,17 +198,14 @@ void game_won(GtkWidget* drawing_area) {
         gtk_widget_destroy(drawing_area);
     }
 
-    // Удаляем старые виджеты (если они есть)
     GList *children = gtk_container_get_children(GTK_CONTAINER(box));
     for (GList *iter = children; iter != nullptr; iter = iter->next) {
         gtk_widget_destroy(GTK_WIDGET(iter->data));
     }
     g_list_free(children);
 
-    // Создаем метку "YOU WON!"
     GtkWidget *label = gtk_label_new("YOU WON!");
 
-    // Применяем стиль для текста
     GtkCssProvider *provider = gtk_css_provider_new();
     gtk_css_provider_load_from_data(provider,
         "label { "

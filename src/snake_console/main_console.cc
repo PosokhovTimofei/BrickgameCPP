@@ -11,7 +11,7 @@ int main() {
     int topScore = s21::loadTopScore(topScoreFile);
 
     bool is_boost_enabled = false;
-    int active_speed = 200;  // Создайте переменную для скорости
+    int active_speed = 200;
 
     int arenaWidth = 20;
     int arenaHeight = 25;
@@ -29,7 +29,7 @@ int main() {
     start_color();
     init_pair(1, COLOR_GREEN, COLOR_BLACK);  // Рамка
     init_pair(2, COLOR_RED, COLOR_BLACK);    // Еда
-    init_pair(3, COLOR_CYAN, COLOR_BLACK);   // Существа
+    init_pair(3, COLOR_CYAN, COLOR_BLACK);   // Змейка
     init_pair(4, COLOR_YELLOW, COLOR_BLACK); // Текст
 
     // Передаем переменную active_speed в контроллер
@@ -58,7 +58,7 @@ int main() {
 
         controller.updateGame();
         s21::renderGame(creature, food, topScore);
-        std::this_thread::sleep_for(std::chrono::milliseconds(active_speed));  // Используем переменную active_speed
+        std::this_thread::sleep_for(std::chrono::milliseconds(active_speed));
     }
 
     endwin();

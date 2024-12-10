@@ -29,7 +29,7 @@ void save_high_score(int score) {
 }
 
 int Snake::getLength() const {
-    return body.size();  // Предполагается, что body — это контейнер, содержащий сегменты змейки
+    return body.size(); 
 }
 
 
