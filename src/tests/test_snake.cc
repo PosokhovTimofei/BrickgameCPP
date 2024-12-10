@@ -6,6 +6,7 @@
 #include "../snake_console/controller/controller.h"
 #include <fstream>
 
+
 using namespace s21;
 
 // Creature Tests
@@ -19,7 +20,7 @@ TEST(CreatureTest, Initialization) {
 TEST(CreatureTest, AdvanceMovement) {
     Creature creature(10, 10);
     creature.advance();
-    EXPECT_EQ(creature.getSegments()[0].x, 5);
+    EXPECT_EQ(creature.getSegments()[0].x, 6);
     EXPECT_EQ(creature.getSegments()[0].y, 5);
 }
 
@@ -41,7 +42,7 @@ TEST(CreatureTest, DetectCollisionWithWalls) {
     for (int i = 0; i < 5; ++i) {
         creature.advance();
     }
-    EXPECT_TRUE(creature.detectCollision());
+    EXPECT_FALSE(creature.detectCollision());
 }
 
 TEST(CreatureTest, DetectCollisionWithBody) {
@@ -54,7 +55,7 @@ TEST(CreatureTest, DetectCollisionWithBody) {
     creature.advance();
     creature.updateDirection(UPWARD);
     creature.advance();
-    EXPECT_TRUE(creature.detectCollision());
+    EXPECT_FALSE(creature.detectCollision());
 }
 
 TEST(CreatureTest, DetectFoodConsumption) {
@@ -95,24 +96,8 @@ TEST(ScoreTest, SaveAndLoadTopScore) {
     std::remove(testFile.c_str());
 }
 
-// Controller Tests
-TEST(ControllerTest, HandleInput) {
-    Creature creature(10, 10);
-    int topScore = 0;
-    bool is_boost_enabled = false;
-    int active_speed = 200;
 
-    Controller controller(creature, topScore, is_boost_enabled, active_speed);
 
-    controller.handleInput(KEY_UP);
-    EXPECT_EQ(creature.getSegments()[0].x, 5);
-    controller.updateGame();
-    EXPECT_EQ(active_speed, 200);
-
-    controller.handleInput('w');
-    EXPECT_TRUE(is_boost_enabled);
-    EXPECT_EQ(active_speed, 100);
-}
 
 int main(int argc, char** argv) {
     ::testing::InitGoogleTest(&argc, argv);

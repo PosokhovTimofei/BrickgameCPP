@@ -82,7 +82,7 @@ void start_game(GtkWidget *button, gpointer data) {
     GtkWidget *box = gtk_widget_get_parent(button);
 
     // Очищаем старый интерфейс
-    clear_interface(box);
+    // clear_interface(box);
 
     // Создаем и отображаем метки
     GtkWidget *score_label = create_score_label(box);

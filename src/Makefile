@@ -40,9 +40,22 @@ TETRIS_TEST_SRCS = $(TEST_DIR)/test_tetris.c
 TETRIS_TEST_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_TEST_SRCS))
 TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
 
+# Исходники тестов змейки
 SNAKE_TEST_SRCS = $(TEST_DIR)/test_snake.cc
-SNAKE_TEST_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
-SNAKE_OBJS = $(patsubst %.cpp, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
+
+# Исходники самой змейки
+SNAKE_SRCS = snake_console/controller/controller.cc \
+              snake_console/view/view.cc \
+              snake_console/model/creature.cc \
+              snake_console/model/food.cc \
+              snake_console/model/score.cc
+
+# Объектные файлы тестов
+SNAKE_TEST_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
+
+# Объектные файлы самой змейки
+SNAKE_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SNAKE_SRCS))
+
 
 # Цели
 .PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean tests
@@ -158,7 +171,9 @@ test_snake: $(SNAKE_TEST_OBJS) $(SNAKE_OBJS)
 	@echo "Running Snake tests..."
 	@$(BUILD_DIR)/tests/test_snake
 	@echo "Generating Snake coverage report..."
-	@lcov --capture --directory $(BUILD_DIR) --output-file snake_coverage.info
-	@lcov --remove snake_coverage.info '/usr/include/gtest/*' '/usr/include/c++/*' --output-file filtered_snake_coverage.info
-	@genhtml filtered_snake_coverage.info --output-directory snake_coverage_report
-	@echo "Snake coverage report generated in ./snake_coverage_report/index.html"
+	lcov --capture --directory build --output-file snake_coverage.info --ignore-errors inconsistent
+	@echo "Filtering coverage report..."
+	lcov --remove snake_coverage.info '/usr/include/*' '/Library/Developer/*' '/opt/homebrew/Cellar/*' '*/gtest/*' --output-file filtered_snake_coverage.info --ignore-errors unused
+	@echo "Generating HTML coverage report..."
+	genhtml --output-directory coverage_report filtered_snake_coverage.info
+	@echo "Snake coverage report generated in ./coverage_report/index.html"
