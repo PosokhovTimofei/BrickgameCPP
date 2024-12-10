@@ -1,12 +1,6 @@
 #include "gui/desktop/gui_interface.h"
 #include "brick_game/snake/snake_game.h"
 
-
-
-    
-
-
-// Главная функция
 int main(int argc, char **argv) {
     GtkApplication *app;
     int status;

@@ -36,6 +36,14 @@ TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
 MENU_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(MENU_SRCS))
 TEST_OBJS = $(patsubst %.cpp, $(BUILD_DIR)/%.o, $(TEST_SRCS))
 
+TETRIS_TEST_SRCS = $(TEST_DIR)/test_tetris.c
+TETRIS_TEST_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_TEST_SRCS))
+TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
+
+SNAKE_TEST_SRCS = $(TEST_DIR)/test_snake.cc
+SNAKE_TEST_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
+SNAKE_OBJS = $(patsubst %.cpp, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
+
 # Цели
 .PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean tests
 
@@ -113,7 +121,11 @@ clean:
 	@rm -rf $(BUILD_DIR)
 	@find . -name '*.o' -type f -delete
 	@find . -name '*.info' -type f -delete
+	@find . -name '*.html' -type f -delete
+	@find . -name '*.png' -type f -delete
 	@rm -rf coverage_report
+	@rm -rf tetris_coverage_report
+	
 	
 test: $(TEST_OBJS)
 	@mkdir -p $(BUILD_DIR)/tests
@@ -126,3 +138,27 @@ test: $(TEST_OBJS)
 	@lcov --remove coverage.info '/usr/include/gtest/*' '/usr/include/c++/*' --output-file filtered_coverage.info
 	@genhtml filtered_coverage.info --output-directory coverage_report
 	@echo "Coverage report generated in ./coverage_report/index.html"
+
+test_tetris: $(TETRIS_TEST_OBJS) $(TETRIS_OBJS)
+	@mkdir -p $(BUILD_DIR)/tests
+	@echo "Building Tetris tests..."
+	$(CXX) $(TETRIS_TEST_OBJS) $(TETRIS_OBJS) -o $(BUILD_DIR)/tests/test_tetris $(TEST_LDFLAGS) -lncurses -lcmocka -fprofile-arcs -ftest-coverage
+	@echo "Running Tetris tests..."
+	@$(BUILD_DIR)/tests/test_tetris 
+	@echo "Generating Tetris coverage report..."
+	@lcov --capture --directory $(BUILD_DIR) --output-file tetris_coverage.info
+	@lcov --remove tetris_coverage.info '/usr/include/gtest/*' '/usr/include/c++/*' --output-file filtered_tetris_coverage.info
+	@genhtml filtered_tetris_coverage.info --output-directory tetris_coverage_report
+	@echo "Tetris coverage report generated in ./tetris_coverage_report/index.html"
+
+test_snake: $(SNAKE_TEST_OBJS) $(SNAKE_OBJS)
+	@mkdir -p $(BUILD_DIR)/tests
+	@echo "Building Snake tests..."
+	$(CXX) $(SNAKE_TEST_OBJS) $(SNAKE_OBJS) -o $(BUILD_DIR)/tests/test_snake $(TEST_LDFLAGS) -lncurses -lgtest -lgtest_main -pthread -fprofile-arcs -ftest-coverage
+	@echo "Running Snake tests..."
+	@$(BUILD_DIR)/tests/test_snake
+	@echo "Generating Snake coverage report..."
+	@lcov --capture --directory $(BUILD_DIR) --output-file snake_coverage.info
+	@lcov --remove snake_coverage.info '/usr/include/gtest/*' '/usr/include/c++/*' --output-file filtered_snake_coverage.info
+	@genhtml filtered_snake_coverage.info --output-directory snake_coverage_report
+	@echo "Snake coverage report generated in ./snake_coverage_report/index.html"
