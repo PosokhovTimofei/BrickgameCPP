@@ -1,4 +1,3 @@
-# Названия приложений
 APP_NAME = myapp
 CONSOLE_APP_NAME = console_snake
 TETRIS_APP_NAME = tetris_game
@@ -14,7 +13,6 @@ LDFLAGS_GUI = `pkg-config --libs gtk+-3.0`
 TETRIS_LDFLAGS = -lncurses -lcmocka
 TEST_CXXFLAGS = -I/opt/homebrew/Cellar/googletest/1.15.2/include -fprofile-arcs -ftest-coverage
 TEST_LDFLAGS = -L/opt/homebrew/Cellar/googletest/1.15.2/lib -lgtest -lgtest_main -pthread
-
 # Директории
 SRC_DIR = .
 BUILD_DIR = build
@@ -40,22 +38,20 @@ TETRIS_TEST_SRCS = $(TEST_DIR)/test_tetris.c
 TETRIS_TEST_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_TEST_SRCS))
 TETRIS_OBJS = $(patsubst %.c, $(BUILD_DIR)/%.o, $(TETRIS_SRCS))
 
-# Исходники тестов змейки
+
 SNAKE_TEST_SRCS = $(TEST_DIR)/test_snake.cc
 
-# Исходники самой змейки
 SNAKE_SRCS = snake_console/controller/controller.cc \
               snake_console/view/view.cc \
               snake_console/model/creature.cc \
               snake_console/model/food.cc \
-              snake_console/model/score.cc
+              snake_console/model/score.cc 
 
 # Объектные файлы тестов
 SNAKE_TEST_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SNAKE_TEST_SRCS))
 
 # Объектные файлы самой змейки
 SNAKE_OBJS = $(patsubst %.cc, $(BUILD_DIR)/%.o, $(SNAKE_SRCS))
-
 
 # Цели
 .PHONY: all console tetris menu run_console run_tetris run_menu install uninstall clean tests
@@ -83,23 +79,25 @@ $(BIN_DIR)/$(MENU_APP_NAME): $(MENU_OBJS)
 	@mkdir -p $(BIN_DIR)
 	$(CXX) $(MENU_OBJS) -o $@ $(LDFLAGS_CONSOLE)
 
-# Компиляция объектов
+# Общая цель для компиляции .cc файлов
 $(BUILD_DIR)/%.o: %.cc
 	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) -c $< -o $@
+	@if echo "$<" | grep -q "tests/\|snake_console"; then \
+		echo "Compiling $< with coverage flags"; \
+  		$(CXX) $(CXXFLAGS) -fprofile-arcs -ftest-coverage -c $< -o $@; \
+	else \
+		echo "Compiling $< without coverage flags"; \
+  		$(CXX) $(CXXFLAGS) -c $< -o $@; \
+	fi
 
 $(BUILD_DIR)/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-$(BUILD_DIR)/%.o: %.cc
-	@mkdir -p $(dir $@)
-	$(CXX) $(CXXFLAGS) $(TEST_CXXFLAGS) -c $< -o $@
-
 # Запуск GUI приложения змейки
 run: $(BIN_DIR)/$(APP_NAME)
 	@echo "Running GUI Snake..."
-	@$(BIN_DIR)/$(APP_NAME) &
+	@$(BIN_DIR)/$(APP_NAME) 
 
 # Запуск консольной змейки
 run_console: $(BIN_DIR)/$(CONSOLE_APP_NAME)
@@ -164,6 +162,7 @@ test_tetris: $(TETRIS_TEST_OBJS) $(TETRIS_OBJS)
 	@genhtml filtered_tetris_coverage.info --output-directory tetris_coverage_report
 	@echo "Tetris coverage report generated in ./tetris_coverage_report/index.html"
 
+
 test_snake: $(SNAKE_TEST_OBJS) $(SNAKE_OBJS)
 	@mkdir -p $(BUILD_DIR)/tests
 	@echo "Building Snake tests..."
@@ -171,9 +170,9 @@ test_snake: $(SNAKE_TEST_OBJS) $(SNAKE_OBJS)
 	@echo "Running Snake tests..."
 	@$(BUILD_DIR)/tests/test_snake
 	@echo "Generating Snake coverage report..."
-	lcov --capture --directory build --output-file snake_coverage.info --ignore-errors inconsistent
+	lcov --capture --directory $(BUILD_DIR) --output-file snake_coverage.info
 	@echo "Filtering coverage report..."
-	lcov --remove snake_coverage.info '/usr/include/*' '/Library/Developer/*' '/opt/homebrew/Cellar/*' '*/gtest/*' --output-file filtered_snake_coverage.info --ignore-errors unused
+	lcov --remove snake_coverage.info '/usr/include/*' '/Library/Developer/*' '/opt/homebrew/Cellar/*' '*/gtest/*' --output-file filtered_snake_coverage.info
 	@echo "Generating HTML coverage report..."
 	genhtml --output-directory coverage_report filtered_snake_coverage.info
 	@echo "Snake coverage report generated in ./coverage_report/index.html"
