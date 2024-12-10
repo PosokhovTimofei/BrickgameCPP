@@ -1,15 +1,15 @@
 #include <iostream>
-#include <cstdlib>  // Для system()
+#include <cstdlib> 
 #include <string>
 
 void runSnakeGame() {
     std::cout << "Запуск игры Змейка..." << std::endl;
-    system("/home/boycebre/bin/console_snake");  // Абсолютный путь к исполняемому файлу
+    system("/home/boycebre/bin/console_snake"); 
 }
 
 void runTetrisGame() {
     std::cout << "Запуск игры Тетрис..." << std::endl;
-    system("/home/boycebre/bin/tetris_game");  // Абсолютный путь к исполняемому файлу
+    system("/home/boycebre/bin/tetris_game");  
 }
 
 
@@ -30,12 +30,12 @@ int main() {
         std::cin >> choice;
 
         if (choice == 1) {
-            runTetrisGame();  // Запуск игры Тетрис
+            runTetrisGame(); 
         } else if (choice == 2) {
-            runSnakeGame();   // Запуск игры Змейка
+            runSnakeGame();  
         } else if (choice == 3) {
             std::cout << "Выход из игры...\n";
-            break;  // Выход из программы
+            break;  
         } else {
             std::cout << "Неверный выбор! Попробуйте снова.\n";
         }
